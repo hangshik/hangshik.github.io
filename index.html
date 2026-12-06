@@ -1,11 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <meta name="author" content="Math Homepage">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <title>Math Homepage</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>캘린더</title>
 
     <!-- PWA 및 모바일 전체화면 설정 -->
     <link rel="manifest" href="manifest.json">
@@ -14,581 +12,2352 @@
     <!-- iOS 모바일 웹앱 설정 -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Math Homepage">
+    <meta name="apple-mobile-web-app-title" content="캘린더">
     <meta name="mobile-web-app-capable" content="yes">
 
     <!-- 아이콘 및 파비콘 경로 -->
     <link rel="icon" type="image/png" href="icon2.png">
     <link rel="apple-touch-icon" href="icon.png">
 
-
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/style.css">
-  
-  <!-- Supabase JS SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    body {
-      font-family: 'Noto Sans KR', sans-serif;
-      background: #e9ecef;
-      padding: 0.25rem 1rem;
-      margin: 0;
-      font-weight: bold;
-    }
-    .main-content {
-      padding: 1rem;
-      background: #fff;
-      box-shadow: 0 2px 15px rgba(0,0,0,0.1);
-      max-width: 800px;
-      margin: 2rem auto;
-      border-radius: 8px;
-    }
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <!-- 한국 음력 변환 라이브러리 (KARI/한국천문연구원 기준) -->
+    <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar@0.4.0/dist/korean-lunar-calendar.min.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
-    /* 헤더 영역 가운데 정렬 및 우측 버튼 배치 */
-    .logo-container {
-      position: relative;
-      border-bottom: 2px solid #007bff;
-      padding-bottom: 0.7rem;
-      margin-bottom: 1rem;
-    }
-    .logo {
-      font-size: 2rem;
-      font-weight: 700;
-      text-align: center; /* 제목 가운데 정렬 */
-      width: 100%;
-    }
-    .logo em {
-      color: #007bff;
-      font-style: normal;
-    }
-    .header-auth-btn {
-      position: absolute;
-      right: 0;
-      top: 50%;
-      transform: translateY(-60%);
-    }
+    <style>
+        /* ==============================
+           CSS 변수 및 테마 설정
+        ============================== */
+        :root {
+            --bg-body: #f9fafb;
+            --bg-surface: #ffffff;
+            --bg-panel: #f3f4f6;
+            --bg-hover: #e5e7eb;
+            --bg-out-month: rgba(243, 244, 246, 0.6);
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --red: #ef4444 ;
+            --blue: #3b82f6;
+            
+            --modal-overlay: rgba(0, 0, 0, 0.5);
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --radius-md: 6px;
+            --radius-lg: 8px;
+        }
 
-    .gear-btn {
-      background: none;
-      border: none;
-      font-size: 1.5rem;
-      color: #495057;
-      cursor: pointer;
-      transition: color 0.2s;
-    }
-    .gear-btn:hover {
-      color: #007bff;
-    }
-    .user-name-btn {
-      background: none;
-      border: none;
-      font-size: 1.1rem;
-      font-weight: bold;
-      color: #007bff;
-      cursor: pointer;
-      text-decoration: underline;
-    }
-    .main-menu-item {
-      display: block;
-      background: #007bff;
-      color: white;
-      padding: 0.7rem;
-      border-radius: 8px;
-      text-align: center;
-      margin: 0.56rem 0;
-      text-decoration: none;
-      transition: all 0.3s ease;
-      font-weight: bold;
-      font-size: 24px;
-    }
-    .sub-menu {
-      padding: 1rem;
-      background: #f1f3f5;
-      border-radius: 8px;
-      font-size: 18px;
-      padding-left: 20px;
-    }
-    .sub-menu a {
-      color: #333;
-      text-decoration: none;
-      padding: 0.4rem 0.2rem;
-      display: inline-block;
-      transition: all 0.3s ease;
-    }
+        html.dark {
+            --bg-body: #111827;
+            --bg-surface: #1f2937;
+            --bg-panel: #374151;
+            --bg-hover: #4b5563;
+            --bg-out-month: rgba(31, 41, 55, 0.4);
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --border-color: #374151;
+        }
 
-    /* 2단 레이아웃 스타일 */
-    .game-list-container {
-      display: flex;
-      flex-direction: row;
-      gap: 0px;
-    }
-    .game-column {
-      flex: 1;
-    }
-    
-    @media (max-width: 500px) {
-      .game-list-container {
-        flex-direction: column;
-      }
-    }
+        /* DB 및 라벨 색상 클래스 */
+        .bg-blue-500 { background-color: #3b82f6 !important; color: #fff !important; }
+        .bg-red-500 { background-color: #ef4444 !important; color: #fff !important; }
+        .bg-green-500 { background-color: #009630 !important; color: #fff !important; }
+        .bg-yellow-500 { background-color: #78350F !important; color: #fff !important; }
+        .bg-pink-500 { background-color: #581C87 !important; color: #fff !important; }
+        .bg-indigo-500 { background-color: #3135ec !important; color: #fff !important; }
+        .bg-purple-500 { background-color: #a955f7ce !important; color: #fff !important; }
 
-    .auth-toggle-btn {
-      color: #007bff;
-      cursor: pointer;
-      text-decoration: underline;
-      font-size: 0.9rem;
-    }
-    .admin-badge {
-      background-color: #dc3545;
-      color: white;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.8rem;
-    }
-  </style>
+        /* 글자 색상 클래스 (날짜용) */
+        .text-color-bg-blue-500 { color: #3b82f6 !important; }
+        .text-color-bg-red-500 { color: #ef4444  !important; }
+        .text-color-bg-green-500 { color: #009630 !important; }
+        .text-color-bg-yellow-500 { color: #78350F !important; }
+        .text-color-bg-pink-500 { color: #581C87 !important; }
+        .text-color-bg-indigo-500 { color: #3135ec !important; }
+        .text-color-bg-purple-500 { color: #9333ea !important; }
+
+        /* PC (기본) */
+        html {
+            font-size: 24px;
+            height: 100%;
+        }
+
+        /* 모바일 (640px 이하) */
+        @media (max-width: 640px) {
+            html {
+                font-size: 16px;
+            }
+        }
+
+        /* 기본 초기화 */
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.2s, color 0.2s;
+            -webkit-font-smoothing: antialiased;
+            touch-action: manipulation;
+        }
+
+        .container {
+            max-width: 1400px; margin: 0 auto;
+            padding: 0.75rem 0.5rem; box-sizing: border-box;
+            display: flex; flex-direction: column;
+            width: 100%; height: 100vh;
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 0.25rem 2px; max-width: 1152px; }
+        }
+
+        button, input, select, textarea {
+            font-family: inherit; color: inherit; box-sizing: border-box;
+        }
+
+        .hidden { display: none !important; }
+
+        /* 헤더 */
+        .header {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .header-nav {
+            grid-column: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.15rem;
+            white-space: nowrap;
+        }
+
+        .header-title { display: flex; align-items: center; gap: 0.1rem; }
+
+        .btn-title {
+            font-size: 1.35rem; font-weight: bold; background: none; border: none;
+            cursor: pointer; padding: 0.25rem 0.25rem; border-radius: var(--radius-md);
+            display: flex; align-items: center; gap: 0.1rem; white-space: nowrap;
+        }
+        .btn-title:hover { background-color: var(--bg-hover); }
+
+        .header-controls {
+            grid-column: 3;
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-icon {
+            background: none; border: none; font-size: 0.95rem; cursor: pointer;
+            padding: 0.4rem; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            color: var(--text-main);
+        }
+        .btn-icon:hover { background-color: var(--bg-hover); }
+
+        .btn-nav-arrow {
+            font-size: 1.14rem;
+            padding: 0.4rem;
+            width: 2rem;
+            height: 2rem;
+        }
+
+        .btn-nav-today { margin-left: 0.3rem; }
+        .btn-today {
+            background: none; border: 1px solid var(--border-color);
+            padding: 0.3rem 0.65rem; border-radius: var(--radius-md);
+            font-size: 0.825rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .btn-today:hover { background-color: var(--bg-hover); }
+        .btn-today.not-current-month {
+            background-color: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+        .btn-today.not-current-month:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        .divider { width: 1px; height: 1.25rem; background-color: var(--border-color); margin: 0 0.1rem; }
+
+        .btn-add {
+            background-color: var(--primary); color: #fff; border: none;
+            width: 2.1rem; height: 2.1rem; border-radius: var(--radius-md);
+            font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            box-shadow: var(--shadow); flex-shrink: 0;
+        }
+        .btn-add:hover { background-color: var(--primary-hover); }
+
+        @media (max-width: 640px) {
+            .header { margin-bottom: 0.3rem; }
+            .header-nav { gap: 0.05rem; }
+            .btn-title { font-size: 1.1rem; padding: 0.15rem 0.12rem; }
+            .header-controls { gap: 0.15rem; }
+            .btn-today { padding: 0.25rem 0.4rem; font-size: 0.75rem; }
+            .btn-nav-today { margin-left: 0.1rem; }
+            .btn-icon { padding: 0.3rem; font-size: 0.85rem; }
+            .btn-nav-arrow { font-size: 1.02rem; width: 1.75rem; height: 1.75rem; padding: 0.3rem; }
+            .btn-add { width: 1.85rem; height: 1.85rem; font-size: 0.85rem; }
+            .divider { margin: 0; }
+        }
+
+        /* 달력 그리드 */
+        .calendar-wrapper {
+            flex: 1; display: flex; flex-direction: column;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            overflow: hidden; position: relative;
+            user-select: none;
+        }
+
+        .days-header {
+            display: grid; grid-template-columns: repeat(7, 1fr);
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-panel); flex-shrink: 0;
+        }
+        .days-header div {
+            text-align: center; padding: 0.5rem 0; font-size: 0.825rem; font-weight: 600;
+        }
+        .text-sun { color: var(--red); }
+        .text-sat { color: var(--blue); }
+
+        @media (max-width: 640px) {
+            .days-header div { padding: 0.35rem 0; font-size: 0.75rem; }
+        }
+
+        .calendar-grid {
+            display: flex; flex-direction: column; flex: 1;
+            background-color: var(--bg-panel); height: 100%;
+            overflow: hidden;
+        }
+
+        .week-row {
+            flex: 1;
+            display: flex; 
+            flex-direction: column; 
+            position: relative;
+            border-bottom: 1px solid var(--border-color); 
+            overflow: hidden;
+        }
+        .week-row:last-child { border-bottom: none; }
+
+        .bg-grid {
+            position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr);
+        }
+        .bg-cell {
+            border-right: 1px solid var(--border-color); position: relative;
+            background-color: var(--bg-surface); cursor: pointer;
+        }
+        .bg-cell:last-child { border-right: none; }
+        .bg-cell.out-month { background-color: var(--bg-out-month); }
+        .bg-cell:hover { background-color: rgba(0, 0, 0, 0.02); }
+        .dark .bg-cell:hover { background-color: rgba(255, 255, 255, 0.02); }
+
+        .date-header-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr);
+            position: relative; z-index: 10; pointer-events: none; flex-shrink: 0;
+        }
+        .date-cell-info {
+            padding: 3px 4px; display: flex; flex-direction: column; gap: 2px;
+            overflow: hidden; box-sizing: border-box;
+        }
+        .date-top-row {
+            display: flex; justify-content: flex-start; align-items: center; gap: 4px; width: 100%; flex-wrap: nowrap;
+        }
+        .date-num { font-size: 0.85rem; font-weight: 500; line-height: 1; flex-shrink: 0; }
+        .date-num.today {
+            background-color: var(--primary); color: #fff; width: 1.35rem; height: 1.35rem;
+            display: flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .date-num.muted { color: var(--text-muted); }
+        .date-holiday {
+            font-size: 0.6rem; color: var(--red); background: rgba(239, 68, 68, 0.1);
+            padding: 1px 3px; border-radius: 3px; white-space: nowrap; overflow: hidden;
+            text-overflow: clip; max-width: 100%; display: block; line-height: 1.1;
+        }
+        .date-lunar { font-size: 0.6rem; color: var(--text-muted); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+
+        @media (max-width: 640px) {
+            .date-cell-info { padding: 2px; gap: 1px; }
+            .date-num { font-size: 0.75rem; }
+            .date-num.today { width: 1.15rem; height: 1.15rem; font-size: 0.7rem; }
+            .date-holiday { font-size: 0.52rem; padding: 0 2px; }
+            .date-lunar { font-size: 0.52rem; }
+        }
+
+        .event-layer {
+            position: relative; flex: 1; z-index: 20; width: 100%;
+            pointer-events: none; overflow: hidden; padding-bottom: 4px;
+        }
+        
+        .event-block {
+            position: absolute; 
+            height: 20px; 
+            line-height: 20px;
+            border-radius: 4px;
+            font-size: 13px; 
+            font-weight: 500; 
+            padding: 0 4px;
+            display: block; 
+            text-align: left;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1); 
+            cursor: pointer;
+            pointer-events: auto;
+            overflow: hidden; 
+            white-space: nowrap; 
+            text-overflow: clip;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        .event-block:hover { filter: brightness(0.95); }
+        .event-block:active { transform: scale(0.99); }
+        
+        /* 완료된 일정 취소선 스타일 */
+        .event-block.completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .event-block.clip-start { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+        .event-block.clip-end { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+        /* 더보기 버튼 스타일 */
+        .more-block {
+            position: absolute;
+            height: 21.6px;
+            line-height: 21.6px;
+            font-size: 13.2px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            pointer-events: auto;
+            padding: 0 6px;
+            border-radius: 4px;
+            transition: background-color 0.15s;
+            text-align: right;
+            box-sizing: border-box;
+            z-index: 30;
+        }
+        .more-block:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-main);
+        }
+
+        @media (max-width: 640px) {
+            .event-block { 
+                height: 18px; 
+                line-height: 18px; 
+                font-size: 11px; 
+                padding: 0 3px; 
+            }
+            .more-block {
+                height: 19.2px;
+                line-height: 19.2px;
+                font-size: 12px;
+            }
+        }
+
+        /* 모달 공통 */
+        .modal-overlay {
+            position: fixed; inset: 0; background-color: var(--modal-overlay);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 50; padding: 1rem;
+        }
+        .modal-content {
+            background-color: var(--bg-surface); border-radius: var(--radius-lg);
+            width: 100%; max-width: 25rem; padding: 1.25rem; box-shadow: var(--shadow-lg);
+            max-height: 85vh; overflow-y: auto; box-sizing: border-box;
+        }
+        
+        #settingsModal .modal-content, #allEventsModal .modal-content {
+            max-width: 700px;
+        }
+
+        /* PC 화면에서 년/월 선택 모달 배치 조정 */
+        @media (min-width: 641px) {
+            #yearModal .modal-content {
+                max-width: 550px !important;
+            }
+            #modalYearListOnly {
+                grid-template-columns: repeat(5, 1fr) !important;
+            }
+
+            #monthModal .modal-content {
+                max-width: 500px !important;
+            }
+            #modalMonthListOnly {
+                grid-template-columns: repeat(3, 1fr) !important;
+            }
+        }
+
+        .modal-header-flex {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;
+        }
+        .modal-title { font-size: 1.15rem; font-weight: bold; margin: 0; }
+        
+        .form-group { margin-bottom: 0.85rem; }
+        .form-label { display: flex; justify-content: space-between; align-items: center; font-size: 0.825rem; font-weight: 500; margin-bottom: 0.35rem; }
+        .lunar-info-text { font-size: 0.8rem; color: var(--primary); font-weight: bold; }
+
+        .form-control {
+            width: 100%; padding: 0.5rem 0.65rem; border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); background-color: var(--bg-surface);
+            font-size: 0.85rem; outline: none;
+        }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+
+        /* 날짜 입력 피커 및 폰트 크기 조정 */
+        #eventStartDate::-webkit-calendar-picker-indicator,
+        #eventEndDate::-webkit-calendar-picker-indicator,
+        #filterStartDate::-webkit-calendar-picker-indicator,
+        #filterEndDate::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            transform: scale(1.3);
+            margin-right: 2px;
+        }
+        #eventStartDate, #eventEndDate, #filterStartDate, #filterEndDate {
+            font-size: 0.8rem !important;
+        }
+
+        .modal-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
+        .modal-actions { display: flex; gap: 0.5rem; margin-left: auto; }
+        
+        .btn-default {
+            padding: 0.45rem 0.85rem; border: 1px solid var(--border-color); background: var(--bg-surface);
+            border-radius: var(--radius-md); font-size: 0.825rem; cursor: pointer;
+        }
+        .btn-default:hover { background-color: var(--bg-hover); }
+        
+        .btn-primary {
+            padding: 0.45rem 0.85rem; border: none; background: var(--primary); color: white;
+            border-radius: var(--radius-md); font-size: 0.825rem; cursor: pointer;
+        }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        
+        .btn-danger { background: none; border: none; color: var(--red); font-size: 0.825rem; font-weight: 500; cursor: pointer; }
+        .btn-danger:hover { text-decoration: underline; }
+
+        .color-picker { display: flex; gap: 0.65rem; }
+        .color-circle {
+            width: 1.35rem; height: 1.35rem; border-radius: 50%; cursor: pointer;
+            border: 2px solid transparent; outline: 2px solid transparent; outline-offset: 1px;
+        }
+        .color-circle.active { outline-color: var(--primary); transform: scale(1.1); }
+
+        .radio-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .radio-group.row { flex-direction: row; gap: 1.25rem; }
+        .radio-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.825rem; cursor: pointer; }
+
+        .day-event-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+        .day-event-item {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem;
+            background-color: var(--bg-panel); border-radius: var(--radius-md);
+            cursor: pointer; border: 1px solid var(--border-color);
+            transition: border-color 0.15s, transform 0.15s, opacity 0.15s;
+        }
+        .day-event-item:hover { background-color: var(--bg-hover); }
+        
+        .day-event-color { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        
+        /* 전체 일정 목록 색상 원 (20px 크기) */
+        .day-event-color-large { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+
+        .day-event-title { font-size: 0.825rem; font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* 완결된 목록 아이템 텍스트 취소선 */
+        .day-event-title.completed {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        /* 체크박스 커스텀 스타일 */
+        .event-checkbox {
+            width: 1.1rem;
+            height: 1.1rem;
+            cursor: pointer;
+            accent-color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        /* 모바일 날짜 클릭용 일정 추가 버튼: PC에서는 표시하지 않음 */
+        .mobile-day-add-btn { display: none; }
+        @media (max-width: 640px) {
+            .mobile-day-add-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.35rem;
+            }
+        }
+
+        .loading-overlay {
+            position: absolute; inset: 0; background: rgba(255,255,255,0.7);
+            display: flex; justify-content: center; align-items: center; z-index: 50;
+        }
+        .dark .loading-overlay { background: rgba(31, 41, 55, 0.7); }
+        .toast {
+            position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+            background: #1f2937; color: white; padding: 0.5rem 1rem; border-radius: 20px;
+            font-size: 0.825rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 100;
+        }
+    </style>
 </head>
 <body>
-  <div class="main-content">
-    <!-- 헤더 영역 (로고 가운데 정렬 & 톱니바퀴/사용자 이름 우측 배치) -->
-    <div class="logo-container">
-      <div class="logo"><em>MATH</em> HOMEPAGE</div>
-      
-      <!-- 
-      로그인 설정 창
 
-      비로그인 상태일 때 나타나는 톱니바퀴 버튼
-      로그인 상태일 때 나타나는 사용자 성명 버튼
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-nav">
+                <button onclick="changeMonth(-1)" class="btn-icon btn-nav-arrow" aria-label="이전 달">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
 
-      <div class="header-auth-btn">
-         
-        <button id="auth-modal-btn" class="gear-btn" data-bs-toggle="modal" data-bs-target="#authModal" title="설정 및 로그인">
-          <i class="fas fa-cog"></i>
-        </button>
-        
-        <button id="user-display-btn" class="user-name-btn" data-bs-toggle="modal" data-bs-target="#authModal" style="display: none;">
-          <span id="user-display-name"></span>님
-        </button>
-      </div> -->
+                <div class="header-title">
+                    <button onclick="openYearModal()" class="btn-title">
+                        <span id="currentYearText">2026</span>년
+                    </button>
+                    <button onclick="openMonthModal()" class="btn-title">
+                        <span id="currentMonthText">9</span>월
+                    </button>
+                </div>
 
-    </div>
+                <button onclick="changeMonth(1)" class="btn-icon btn-nav-arrow" aria-label="다음 달">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
 
-    <!-- 수학게임 (1~15 / 16~25) -->
-    <a href="qr/0.png" class="main-menu-item">수학게임</a>
-    <div class="sub-menu">
-      <div class="game-list-container">
-        <div class="game-column">
-          <a href="qr/1.png">1.</a>   <a href="mathgame/01_knights/">기사의 여행</a><br>
-          <a href="qr/2.png">2.</a>   <a href="mathgame/02_Lights_on/">Lights on</a><br>
-          <a href="qr/3.png">3.</a>   <a href="mathgame/03_Pi_game/">파이(π)게임</a><br>
-          <a href="qr/4.png">4.</a>   <a href="mathgame/04_Pitime/">3.14초 맞추기</a><br>
-          <a href="qr/5.png">5.</a>   <a href="mathgame/05_MerlinGame/">멀린게임</a><br>
-          <a href="qr/6.png">6.</a>   <a href="mathgame/06_Magimixer/">매지믹서</a><br>
-          <a href="qr/7.png">7.</a>   <a href="mathgame/07_MemoryGame/">메모리 게임</a><br>
-          <a href="qr/8.png">8.</a>   <a href="mathgame/08_Baseball/">숫자 야구 게임</a><br>
-          <a href="qr/9.png">9.</a>   <a href="mathgame/09_SlidingPuzzle/">슬라이딩 퍼즐</a><br>
-          <a href="qr/10.png">10.</a> <a href="mathgame/10_KhunPhaenPuzzle/">태국 탈출 퍼즐</a><br>
-          <a href="qr/11.png">11.</a> <a href="mathgame/11_RushHour/">러시아워</a><br>
-          <a href="qr/12.png">12.</a> <a href="mathgame/12_NoLeftTurnMaze/">좌회전 금지 미로</a><br>
-          <a href="qr/13.png">13.</a> <a href="mathgame/13_ShikakuPuzzle/">사각형 퍼즐</a><br>
-          <a href="qr/14.png">14.</a> <a href="mathgame/14_Angle/">각도 맞추기</a><br>
-          <a href="qr/15.png">15.</a> <a href="mathgame/15_MirrorPuzzle/">거울퍼즐</a><br>
-          <a href="qr/16.png">16.</a> <a href="mathgame/16_StringArt/">스트링아트</a><br>
-          <a href="qr/17.png">17.</a> <a href="mathgame/17_JumpMaze/">점프미로</a><br>
-          <a href="qr/18.png">18.</a> <a href="mathgame/18_ScalePuzzle/">저울 퍼즐</a><br>
-          <a href="qr/19.png">19.</a> <a href="mathgame/19_Calculator/">기묘한 계산기</a><br>
-        </div>
-        <div class="game-column">          
-          <a href="qr/20.png">20.</a> <a href="mathgame/20_NumberBlock/">숫자 블록 퍼즐</a><br>
-          <a href="qr/21.png">21.</a> <a href="mathgame/21_StarBattle/">스타 배틀</a><br>
-          <a href="qr/22.png">22.</a> <a href="mathgame/22_Nurikabe/">누리카베</a><br>
-          <a href="qr/23.png">23.</a> <a href="mathgame/23_MagicFill/">매직 필</a><br>
-          <a href="qr/24.png">24.</a> <a href="mathgame/24_PuppyPuzzle/">강아지 퍼즐</a><br>
-          <a href="qr/25.png">25.</a> <a href="mathgame/25_IceMaze/">얼음미로</a><br>
-          <a href="qr/26.png">26.</a> <a href="mathgame/26_Konu/">고누 놀이</a><br>
-          <a href="qr/27.png">27.</a> <a href="mathgame/27_LastOneNImGame/">라스트 원 님 게임</a><br>
-          <a href="qr/28.png">28.</a> <a href="mathgame/28_JigsawPuzzle/">직소 퍼즐</a><br>
-          <a href="qr/29.png">29.</a> <a href="mathgame/29_MathGhost/">수학 귀신을 이겨라!</a><br>
-          <a href="qr/30.png">30.</a> <a href="mathgame/30_KenKenPuzzle/">캔캔 퍼즐</a><br>
-          <a href="qr/31.png">31.</a> <a href="mathgame/31_NImGame/">님 게임</a><br>
-          <a href="qr/32.png">32.</a> <a href="mathgame/32_DieHard/">다이하드 물통 게임</a><br>
-          <a href="qr/33.png">33.</a> <a href="mathgame/33_Omok/">좌표 오목게임</a><br>
-          <a href="qr/34.png">34.</a> <a href="mathgame/34_Sectoralsymmetry/">부채꼴 대칭 아트</a><br>
-          <a href="qr/35.png">35.</a> <a href="mathgame/35_Bridge/">밤길 다리 건너기</a><br>
-          <a href="qr/36.png">36.</a> <a href="mathgame/36_Battleship/">전함 퍼즐</a><br>
-          <a href="qr/37.png">37.</a> <a href="mathgame/37_GoStoneRemoval/">바둑돌 들어내기 퍼즐</a><br>
-          <a href="qr/38.png">38.</a> <a href="mathgame/38_LightUpPuzzle/">불빛 켜기 퍼즐</a><br>
-          
-        </div>
-      </div>
-    </div>
-    
-    <div class="main-menu-item">중 1 수학</div>
-    <div class="sub-menu">
-      <div class="game-list-container">
-        <div class="game-column">
-          <a href="qr/m1-1.png">1.</a><a href="math/101.html">약수를 찾아라!</a><br>
-          <a href="qr/m1-2.png">2.</a><a href="math/102.html">소인수분해</a><br>
-          <a href="qr/m1-3.png">3.</a><a href="math/103.html">정수 덧셈과 뺄셈</a><br>
-          <a href="qr/m1-4.png">4.</a><a href="math/104.html">유리수 덧셈과 뺄셈</a><br>
-          <a href="qr/m1-9.png">5.</a><a href="math/109.html">문자와 식</a><br>
-        </div>
-        <div class="game-column">
-          <a href="qr/m1-5.png">6.</a><a href="math/105.html">일차방정식 </a><br>
-          <a href="qr/m1-6.png">7.</a><a href="math/106.html">다각형의 내각의 합</a><br>
-          <a href="qr/m1-10.png">8.</a><a href="math/110.html">입체도형의 겉넓이와 부피</a><br>
-          <a href="qr/m1-8.png">9.</a><a href="math/108.html">대푯값 계산기</a><br>
-        </div>
-        <!-- 107을 다음에 추가할 것(원주각과 중심각이여서 3학년으로 이동함 -->
-      </div>
-    </div>
-
-    <div class="main-menu-item">중 2 수학</div>
-    <div class="sub-menu">
-      <div class="game-list-container">
-        <div class="game-column">
-          <a href="qr/m2-1.png">1.</a><a href="math/201.html">일차부등식과 수직선</a><br>
-          <a href="qr/m2-2.png">2.</a><a href="math/202.html">연립방정식</a><br>
-          <a href="qr/m2-3.png">3.</a><a href="math/203.html">연립방정식 교점 사격</a><br>
-          <a href="qr/m2-4.png">4.</a><a href="math/204.html">일차함수 그래프 맞추기</a><br>
-        </div>
-        <div class="game-column">
-          <a href="qr/m2-5.png">5.</a><a href="math/205.html">함수 상자 규칙 찾기</a><br>
-          <a href="qr/m2-6.png">6.</a><a href="math/206.html">피타고라스 퀴즈</a><br>
-          <a href="qr/m2-7.png">7.</a><a href="math/207.html">주사위 확률 시뮬레이터</a><br>
-        </div>
-      </div>
-    </div>
-
-    <div class="main-menu-item">중 3 수학</div>
-    <div class="sub-menu">
-      <div class="game-list-container">
-        <div class="game-column">
-           <a href="qr/m3-1.png">1.</a><a href="math/301.html">이차방정식</a><br>
-           <a href="qr/m3-4.png">2.</a><a href="math/304.html">함수 그래프 계수 부호 맞추기</a><br>
-           <a href="qr/m3-2.png">3.</a><a href="math/302.html">삼각비 맞추기</a><br>
-        </div>
-        <div class="game-column">
-           <a href="qr/m3-3.png">4.</a><a href="math/303.html">삼각비 시각화</a><br>
-           <a href="qr/m3-5.png">5.</a><a href="math/305.html">원주각과 중심각</a><br>
-        </div>
-      </div>
-    </div>
-
-    <div class="main-menu-item">초등 수학</div>
-    <div class="sub-menu">
-      <div class="game-list-container">
-        <div class="game-column">
-           <a href="math/es-201.html">[2학년] 자연수의 덧셈</a><br>
-           <a href="math/es-301.html">[3학년] 자연수의 곱셈</a><br>
-        </div>
-        <div class="game-column">
-           <a href="math/es-401.html">[4학년] 자연수의 나눗셈</a><br>
-           <a href="math/es-501.html">[5학년] 분수의 덧셈과 뺄셈</a><br>
-        </div>
-      </div>
-    </div>    
-
-    <div class="main-menu-item">글로컬 미래교실 수업</div>
-    <div class="sub-menu">
-      <div class="game-list-container">
-        <div class="game-column">
-          <a href="qr/g1.png">1.</a><a href="Glocal/jn.html">전남광주 한붓그리기</a><br>
-          <a href="qr/g2.png">2.</a><a href="Glocal/jn_math-tour.html">전남광주 math-tour</a><br>
-        </div>
-        <div class="game-column">
-          <a href="qr/g3.png">3.</a><a href="Glocal/">기사의 여행(좌표1)</a><br>
-          <a href="qr/g4.png">4.</a><a href="Glocal/index2.html">기사의 여행(좌표2)</a><br>      
-        </div>
-      </div>
-    </div>
-    
-    <a href="etc/board.html" class="main-menu-item">자유 게시판</a>
-
-    <a href="EscapeRoom/" class="main-menu-item">관리자 모드</a>
-  </div>
-
-  <!-- 1. Auth 통합 모달 (로그인/회원가입/계정정보) -->
-  <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="authModalLabel">계정 설정</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <!-- 로그인 완료 상태 화면 -->
-          <div id="user-info-section" style="display: none;">
-            <div class="text-center py-3">
-              <i class="fas fa-user-circle fa-4x text-primary mb-3"></i>
-              <h4><span id="modal-user-name"></span>님</h4>
-              <p class="text-muted mb-2" id="modal-user-email"></p>
-              <div id="modal-admin-tag" class="admin-badge d-inline-block mb-3" style="display: none;">관리자</div>
-              <div>
-                <button class="btn btn-outline-danger w-100 mt-2" onclick="handleLogout()">로그아웃</button>
-              </div>
+                <button id="todayBtn" onclick="goToToday()" class="btn-today btn-nav-today">오늘</button>
             </div>
-          </div>
 
-          <!-- 로그인 폼 -->
-          <form id="login-form" onsubmit="handleLogin(event)">
-            <h5 class="mb-3"><i class="fas fa-sign-in-alt me-2"></i>로그인</h5>
-            <div class="mb-3">
-              <label class="form-label">이메일 (아이디)</label>
-              <input type="email" id="login-email" class="form-control" placeholder="example@email.com" required>
+            <div class="header-controls">
+                <div class="divider"></div>
+                <button onclick="openSettingsModal()" class="btn-icon" title="달력 설정"><i class="fa-solid fa-gear"></i></button>
+                <button onclick="openAllEventsModal()" class="btn-add" title="전체 일정 목록"><i class="fa-solid fa-list"></i></button>
             </div>
-            <div class="mb-3">
-              <label class="form-label">비밀번호</label>
-              <input type="password" id="login-password" class="form-control" placeholder="비밀번호" required>
-            </div>
-            <div class="d-flex justify-content-between align-items-center">
-              <button type="submit" class="btn btn-primary">로그인</button>
-              <span class="auth-toggle-btn" onclick="toggleAuthMode('signup')">회원가입 하기</span>
-            </div>
-          </form>
+        </header>
 
-          <!-- 회원가입 폼 -->
-          <form id="signup-form" style="display: none;" onsubmit="handleSignUp(event)">
-            <h5 class="mb-3"><i class="fas fa-user-plus me-2"></i>회원가입</h5>
+        <!-- Calendar Grid -->
+        <div class="calendar-wrapper" id="calendarWrapper">
+            <div id="loadingOverlay" class="loading-overlay hidden">
+                <i class="fa-solid fa-spinner fa-spin fa-2x text-blue-500" style="color: #3b82f6;"></i>
+            </div>
+
+            <div class="days-header">
+                <div class="text-sun">일</div><div>월</div><div>화</div><div>수</div>
+                <div>목</div><div>금</div><div class="text-sat">토</div>
+            </div>
             
-            <!-- 비가입 이용 안내 문구 -->
-            <div class="alert alert-warning py-2 mb-3" style="font-size: 0.88rem;">
-              <i class="fas fa-exclamation-triangle me-1"></i>
-              <strong>안내:</strong> 본 홈페이지는 회원가입이나 로그인 없이도 모든 수학 게임 및 학습 콘텐츠를 자유롭게 이용하실 수 있습니다.
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">이메일 (아이디)</label>
-              <input type="email" id="signup-email" class="form-control" placeholder="example@email.com" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">성명</label>
-              <input type="text" id="signup-name" class="form-control" placeholder="홍길동" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">비밀번호</label>
-              <input type="password" id="signup-password" class="form-control" placeholder="비밀번호" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">전화번호 (선택)</label>
-              <input type="tel" id="signup-phone" class="form-control" placeholder="010-0000-0000">
-            </div>
-
-            <div class="alert alert-info py-2" style="font-size: 0.85rem;">
-              <i class="fas fa-info-circle me-1"></i>
-              가입 후 입력하신 이메일함에서 <strong>인증 링크를 클릭</strong>하셔야 로그인이 완료될 수 있습니다. (Supabase 인증 설정에 따름)
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center">
-              <button type="submit" class="btn btn-success">가입하기</button>
-              <span class="auth-toggle-btn" onclick="toggleAuthMode('login')">로그인으로 돌아가기</span>
-            </div>
-          </form>
+            <div id="calendarGrid" class="calendar-grid"></div>
         </div>
-      </div>
     </div>
-  </div>
 
-  <!-- 2. 알림 메시지 전용 모달 (alert 대체용) -->
-  <div class="modal fade" id="messageModal" tabindex="-1" aria-labelledby="messageModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content text-center">
-        <div class="modal-header border-0 pb-0">
-          <h5 class="modal-title w-100" id="messageModalTitle">알림</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <!-- Modals -->
+    <div id="yearModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 300px;">
+            <h3 class="modal-title" style="margin-bottom: 1rem;">년도 선택</h3>
+            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; height: 260px; overflow-y: auto; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-panel);" id="modalYearListOnly"></div>
+            <div class="modal-footer"><div class="modal-actions"><button onclick="closeModal('yearModal')" class="btn-default">취소</button></div></div>
         </div>
-        <div class="modal-body py-3" id="messageModalBody" style="white-space: pre-line;">
-          <!-- 알림 메시지 문구가 들어가는 위치 -->
-        </div>
-        <div class="modal-footer border-0 pt-0 justify-content-center">
-          <button type="button" class="btn btn-primary btn-sm px-4" data-bs-dismiss="modal">확인</button>
-        </div>
-      </div>
     </div>
-  </div>
 
-  <!-- Bootstrap 5 JS -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div id="monthModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 250px;">
+            <h3 class="modal-title" style="margin-bottom: 1rem;">월 선택</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;" id="modalMonthListOnly"></div>
+            <div class="modal-footer"><div class="modal-actions"><button onclick="closeModal('monthModal')" class="btn-default">취소</button></div></div>
+        </div>
+    </div>
 
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VHD0QPH39L"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-VHD0QPH39L');
-  </script>
+    <div id="eventModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header-flex">
+                <h3 class="modal-title" id="eventModalTitle">일정 추가</h3>
+                <button onclick="saveEvent()" class="btn-primary btn-save-event">저장</button>
+            </div>
+            <input type="hidden" id="eventId">
+            
+            <div class="form-group">
+                <div class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>일정 제목</span>
+                    <label class="radio-label" style="margin: 0;">
+                        <input type="checkbox" id="eventCompleted" class="event-checkbox">
+                        <span>완료 처리</span>
+                    </label>
+                </div>
+                <input type="text" id="eventTitle" placeholder="제목 추가" class="form-control">
+            </div>
+            
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div>
+                    <label class="form-label">시작일</label>
+                    <input type="date" id="eventStartDate" class="form-control" onclick="this.showPicker()" onchange="handleStartDateChange()">
+                </div>
+                <div>
+                    <label class="form-label">종료일</label>
+                    <input type="date" id="eventEndDate" class="form-control" onclick="this.showPicker()">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">라벨 색상</label>
+                <div class="color-picker" id="colorPicker"></div>
+                <input type="hidden" id="eventColor" value="bg-blue-500">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">메모</label>
+                <textarea id="eventMemo" rows="2" class="form-control"></textarea>
+            </div>
 
-  <!-- 네이버 애널리틱스 -->
-  <script type="text/javascript" src="//wcs.naver.net/wcslog.js"></script>
-  <script type="text/javascript">
-    if(!wcs_add) var wcs_add = {};
-    wcs_add["wa"] = "1267cb9b3593610";
-    if(window.wcs) {
-      wcs_do();
-    }
-  </script>
+            <div class="form-group">
+                <label class="form-label">
+                    <span>반복 설정 (기념일)</span>
+                    <span id="lunarDateDisplay" class="lunar-info-text"></span>
+                </label>
+                <select id="eventRecurrence" class="form-control" onchange="updateLunarDisplay()">
+                    <option value="none">반복 안함</option>
+                    <option value="daily">매일</option>
+                    <option value="weekly">매주</option>
+                    <option value="monthly">매월 (양력)</option>
+                    <option value="yearly">매년 (양력)</option>
+                    <option value="yearly_lunar">매년 (음력)</option>
+                </select>
+            </div>
+            
+            <div class="modal-footer">
+                <button id="deleteEventBtn" onclick="deleteEvent()" class="btn-danger hidden">삭제</button>
+                <div class="modal-actions">
+                    <button onclick="closeModal('eventModal')" class="btn-default">취소</button>
+                    <button onclick="saveEvent()" class="btn-primary btn-save-event" id="saveEventBtn">저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-  <!-- Supabase 연동 스크립트 -->
-  <script>
-    const SUPABASE_URL = 'https://whhmnutvzyqsnbffohqj.supabase.co'; // 예: 'https://xxxx.supabase.co'
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndoaG1udXR2enlxc25iZmZvaHFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY4NTQ2OTYsImV4cCI6MjEwMjQzMDY5Nn0.yMVCwhuiJs_rtuf51zQty3yJfNXMHF2Oauy8y08_2Gc';
+    <!-- 더보기 일정 모달 -->
+    <div id="dayViewModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 class="modal-title" id="dayViewTitle" style="margin-bottom: 1rem;">일정 목록</h3>
+            <ul id="dayViewList" class="day-event-list"></ul>
+            <div class="modal-footer">
+                <button id="dayViewAddBtn" onclick="addEventFromDayView()" class="btn-primary mobile-day-add-btn">
+                    <i class="fa-solid fa-plus"></i> 일정 추가
+                </button>
+                <div class="modal-actions"><button onclick="closeDayViewModal()" class="btn-default">닫기</button></div>
+            </div>
+        </div>
+    </div>
 
-    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    let authModalInstance = null;
-    let messageModalInstance = null;
+    <!-- 전체 일정 목록 모달 -->
+    <div id="allEventsModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header-flex">
+                <h3 class="modal-title">전체 일정 목록</h3>
+                <div class="modal-actions">
+                    <button onclick="downloadEventsExcel()" class="btn-primary" style="background-color: #10b981; display: inline-flex; align-items: center; gap: 0.3rem;" title="엑셀로 다운로드">
+                        <i class="fa-solid fa-file-excel"></i> 엑셀 다운로드
+                    </button>
+                    <button onclick="closeModal('allEventsModal')" class="btn-default">닫기</button>
+                </div>
+            </div>
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      authModalInstance = new bootstrap.Modal(document.getElementById('authModal'));
-      messageModalInstance = new bootstrap.Modal(document.getElementById('messageModal'));
+            <!-- 라벨 색상 필터 (중복 선택 가능) -->
+            <div class="form-group">
+                <label class="form-label">라벨 색상 필터 (중복 선택 가능)</label>
+                <div class="color-picker" id="allEventsColorPicker" style="flex-wrap: wrap; gap: 0.75rem; padding: 0.25rem 0;"></div>
+            </div>
 
-      // 세션 확인
-      const { data: { session } } = await _supabase.auth.getSession();
-      await updateAuthUI(session);
+            <!-- 조회 기간 설정과 시작일, 종료일을 모두 한 줄로 배치 -->
+            <div class="form-group" style="background: var(--bg-panel); padding: 0.45rem 0.6rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap;">
+                <span style="font-size: 0.8rem; font-weight: bold; color: var(--text-main); white-space: nowrap; flex-shrink: 0;">조회 기간 설정</span>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="date" id="filterStartDate" class="form-control" onclick="this.showPicker()" onchange="renderAllEventsList()" style="padding: 0.3rem 0.35rem; font-size: 0.75rem !important;">
+                    <span style="font-size:0.8rem; font-weight:bold; flex-shrink: 0;">~</span>
+                    <input type="date" id="filterEndDate" class="form-control" onclick="this.showPicker()" onchange="renderAllEventsList()" style="padding: 0.3rem 0.35rem; font-size: 0.75rem !important;">
+                </div>
+            </div>
 
-      // Auth 상태 감지
-      _supabase.auth.onAuthStateChange(async (event, session) => {
-        await updateAuthUI(session);
-      });
-    });
+            <!-- 일정 목록 출력 영역 -->
+            <ul id="allEventsList" class="day-event-list" style="max-height: 45vh; overflow-y: auto; margin-top: 0.75rem;"></ul>
+        </div>
+    </div>
 
-    // 알림 모달을 띄워주는 공통 함수
-    function showMessage(title, text) {
-      document.getElementById('messageModalTitle').textContent = title;
-      document.getElementById('messageModalBody').textContent = text;
-      messageModalInstance.show();
-    }
+    <div id="settingsModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 class="modal-title" style="margin-bottom: 1rem;">달력 설정</h3>
+            
+            <div class="form-group">
+                <label class="form-label">테마 설정</label>
+                <div class="radio-group row">
+                    <label class="radio-label"><input type="radio" name="themeSetting" value="light"> 라이트 모드</label>
+                    <label class="radio-label"><input type="radio" name="themeSetting" value="dark"> 다크 모드</label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">음력 표시 설정</label>
+                <div class="radio-group">
+                    <label class="radio-label"><input type="radio" name="lunarSetting" value="ALL"> 모든 날짜 표시</label>
+                    <label class="radio-label"><input type="radio" name="lunarSetting" value="1_15"> 1일, 15일만 표시</label>
+                    <label class="radio-label"><input type="radio" name="lunarSetting" value="NONE"> 표시 안함</label>
+                </div>
+            </div>
 
-    // 폼 전환 (로그인 <-> 회원가입)
-    function toggleAuthMode(mode) {
-      const loginForm = document.getElementById('login-form');
-      const signupForm = document.getElementById('signup-form');
-      if (mode === 'signup') {
-        loginForm.style.display = 'none';
-        signupForm.style.display = 'block';
-      } else {
-        loginForm.style.display = 'block';
-        signupForm.style.display = 'none';
-      }
-    }
+            <div class="form-group">
+                <label class="form-label">
+                    <span>달력 표시 색상 필터 (현재 기기 유지)</span>
+                    <button type="button" onclick="selectAllSettingsColors()" class="btn-default" style="padding: 0.15rem 0.45rem; font-size: 0.72rem;">전체 선택</button>
+                </label>
+                <div class="color-picker" id="settingsColorPicker" style="flex-wrap: wrap; gap: 0.75rem; padding: 0.25rem 0;"></div>
+            </div>
 
-    // 로그인 상태 UI 변경 (profiles 테이블 연동)
-    async function updateAuthUI(session) {
-      const gearBtn = document.getElementById('auth-modal-btn');
-      const userDisplayBtn = document.getElementById('user-display-btn');
-      const userDisplayName = document.getElementById('user-display-name');
+            <div class="form-group">
+                <label class="form-label">
+                    <span>키보드 "0" 단축키 색상 필터 프리셋 (현재 기기 유지)</span>
+                    <button type="button" onclick="selectAllPresetColors()" class="btn-default" style="padding: 0.15rem 0.45rem; font-size: 0.72rem;">전체 선택</button>
+                </label>
+                <div class="color-picker" id="presetColorPicker" style="flex-wrap: wrap; gap: 0.75rem; padding: 0.25rem 0;"></div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">기념일 및 반복 일정 관리</label>
+                <button onclick="openAnniversaryModal()" class="form-control" style="text-align: left; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+                    목록 확인하기 <i class="fa-solid fa-chevron-right" style="color: var(--text-muted);"></i>
+                </button>
+            </div>
 
-      const userInfoSection = document.getElementById('user-info-section');
-      const loginForm = document.getElementById('login-form');
-      const signupForm = document.getElementById('signup-form');
-      const modalUserName = document.getElementById('modal-user-name');
-      const modalUserEmail = document.getElementById('modal-user-email');
-      const modalAdminTag = document.getElementById('modal-admin-tag');
+            <div class="form-group">
+                <label class="form-label">삭제된 일정 복원 (3일 이내)</label>
+                <ul id="settingsTrashList" class="day-event-list" style="max-height: 180px; overflow-y: auto; margin-top: 0.5rem;"></ul>
+            </div>
+            
+            <div class="modal-footer"><div class="modal-actions">
+                <button onclick="closeModal('settingsModal')" class="btn-default">취소</button>
+                <button onclick="saveSettings()" class="btn-primary">적용</button>
+            </div></div>
+        </div>
+    </div>
 
-      if (session && session.user) {
-        const name = session.user.user_metadata?.full_name || '사용자';
-        const email = session.user.email;
+    <!-- 기념일 및 반복 일정 목록 모달 -->
+    <div id="anniversaryModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 class="modal-title" style="margin-bottom: 1rem;">기념일 및 반복 일정</h3>
+            <ul id="anniversaryList" class="day-event-list" style="max-height: 50vh; overflow-y: auto; margin-bottom: 1rem;"></ul>
+            <div class="modal-footer"><div class="modal-actions"><button onclick="closeModal('anniversaryModal', false, true)" class="btn-default">뒤로가기</button></div></div>
+        </div>
+    </div>
 
-        gearBtn.style.display = 'none';
-        userDisplayBtn.style.display = 'inline-block';
-        userDisplayName.textContent = name;
+    <div id="toast" class="toast"></div>
 
-        loginForm.style.display = 'none';
-        signupForm.style.display = 'none';
-        userInfoSection.style.display = 'block';
-        modalUserName.textContent = name;
-        modalUserEmail.textContent = email;
-
-        // Supabase 'profiles' 테이블에서 role 조회하여 관리자 판별
-        const { data: profile, error } = await _supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', session.user.id)
-          .single();
-
-        if (!error && profile && profile.role === 'admin') {
-          modalAdminTag.style.display = 'inline-block';
-        } else {
-          modalAdminTag.style.display = 'none';
+    <script>
+        // PWA 서비스 워커 등록
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('PWA 서비스 워커 등록 완료'))
+                    .catch(err => console.error('PWA 서비스 워커 등록 실패:', err));
+            });
         }
-      } else {
-        gearBtn.style.display = 'inline-block';
-        userDisplayBtn.style.display = 'none';
 
-        userInfoSection.style.display = 'none';
-        loginForm.style.display = 'block';
-        signupForm.style.display = 'none';
-      }
-    }
+        const SUPABASE_URL = 'https://whhmnutvzyqsnbffohqj.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndoaG1udXR2enlxc25iZmZvaHFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY4NTQ2OTYsImV4cCI6MjEwMjQzMDY5Nn0.yMVCwhuiJs_rtuf51zQty3yJfNXMHF2Oauy8y08_2Gc';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // 로그인 처리
-    async function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value;
-      const password = document.getElementById('login-password').value;
+        let currentDate = new Date(); 
+        let events = []; 
+        let lunarDisplayMode = localStorage.getItem('lunarDisplayMode') || '1_15'; 
+        let activeModalsStack = [];
 
-      const { data, error } = await _supabase.auth.signInWithPassword({
-        email: email,
-        password: password,
-      });
+        const TRASH_STORAGE_KEY = 'deleted_events_trash';
+        const DISPLAY_COLORS_STORAGE_KEY = 'calendarDisplayColors';
+        const PRESET_COLORS_STORAGE_KEY = 'calendarPresetColors';
+        const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+        
+        // 2번째 빨강(bg-red-500)과 3번째 녹색(bg-green-500)의 위치를 교환
+        const allColors = ['bg-blue-500', 'bg-green-500', 'bg-red-500', 'bg-yellow-500', 'bg-pink-500', 'bg-indigo-500', 'bg-purple-500'];
+        let selectedFilterColors = new Set(['bg-blue-500']); 
 
-      if (error) {
-        showMessage('로그인 실패', error.message);
-      } else {
-        authModalInstance.hide();
-        setTimeout(() => {
-          showMessage('알림', '로그인되었습니다.');
-        }, 300);
-      }
-    }
-
-    // 회원가입 처리
-    async function handleSignUp(e) {
-      e.preventDefault();
-      const email = document.getElementById('signup-email').value;
-      const fullName = document.getElementById('signup-name').value;
-      const password = document.getElementById('signup-password').value;
-      const phone = document.getElementById('signup-phone').value;
-
-      const { data, error } = await _supabase.auth.signUp({
-        email: email,
-        password: password,
-        options: {
-          data: {
-            full_name: fullName,
-            phone: phone
-          }
+        // 달력에 표시할 색상 필터 (현재 기기 localStorage 유지)
+        function loadColorSetFromStorage(key, fallbackAll = true) {
+            try {
+                const saved = localStorage.getItem(key);
+                if (saved !== null) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        return new Set(parsed.filter(c => allColors.includes(c)));
+                    }
+                }
+            } catch (e) {}
+            return fallbackAll ? new Set(allColors) : new Set(['bg-blue-500']);
         }
-      });
 
-      if (error) {
-        showMessage('회원가입 실패', error.message);
-      } else {
-        // 가입 완료 시 profiles 테이블 레코드 추가 (트리거가 없다면 이 구문으로 저장됨)
-        if (data?.user) {
-          await _supabase.from('profiles').insert([
-            { id: data.user.id, role: 'user' }
-          ]);
+        let calendarDisplayColors = loadColorSetFromStorage(DISPLAY_COLORS_STORAGE_KEY, true);
+        let tempSettingsColors = new Set(calendarDisplayColors);
+
+        let presetDisplayColors = loadColorSetFromStorage(PRESET_COLORS_STORAGE_KEY, false);
+        let tempPresetColors = new Set(presetDisplayColors);
+
+        function isSameColorSet(setA, setB) {
+            if (setA.size !== setB.size) return false;
+            for (const item of setA) {
+                if (!setB.has(item)) return false;
+            }
+            return true;
         }
-        toggleAuthMode('login');
-        showMessage('안내', '회원가입 요청이 완료되었습니다!\n이메일 인증을 진행해 주세요.');
-      }
-    }
 
-    // 로그아웃 처리
-    async function handleLogout() {
-      const { error } = await _supabase.auth.signOut();
-      if (error) {
-        showMessage('로그아웃 실패', error.message);
-      } else {
-        authModalInstance.hide();
-        setTimeout(() => {
-          showMessage('알림', '로그아웃되었습니다.');
-        }, 300);
-      }
-    }
-  </script>
+        function applyPresetColorsWithZeroKey() {
+            const isAlreadyPreset = isSameColorSet(calendarDisplayColors, presetDisplayColors);
+            const isPresetAll = isSameColorSet(presetDisplayColors, new Set(allColors));
+
+            if (isAlreadyPreset && !isPresetAll) {
+                calendarDisplayColors = new Set(allColors);
+                tempSettingsColors = new Set(allColors);
+                localStorage.setItem(DISPLAY_COLORS_STORAGE_KEY, JSON.stringify([...calendarDisplayColors]));
+                drawCalendar();
+                showToast('모든 색상이 표시됩니다.');
+            } else {
+                calendarDisplayColors = new Set(presetDisplayColors);
+                tempSettingsColors = new Set(presetDisplayColors);
+                localStorage.setItem(DISPLAY_COLORS_STORAGE_KEY, JSON.stringify([...calendarDisplayColors]));
+                drawCalendar();
+                showToast('미리 설정된 색상 필터가 적용되었습니다.');
+            }
+        }
+
+        const weekDayNames = ['일', '월', '화', '수', '목', '금', '토'];
+
+        let holidayCache = {};
+
+        function generateHolidaysForYear(year) {
+            if (holidayCache[year]) return holidayCache[year];
+
+            const hols = {};
+
+            const add = (y, m, d, name, type, substituteEligible, options = {}) => {
+                const date = new Date(y, m - 1, d);
+                const k = formatDateToStr(date);
+                if (!hols[k]) hols[k] = [];
+                hols[k].push({
+                    name,
+                    type,
+                    substituteEligible: !!substituteEligible,
+                    overlapEligible: options.overlapEligible !== false,
+                    isSubstitute: false
+                });
+            };
+
+            const addDate = (date, name, type, substituteEligible, options = {}) => {
+                add(date.getFullYear(), date.getMonth() + 1, date.getDate(), name, type, substituteEligible, options);
+            };
+
+            const currentLaw = year >= 2026;
+
+            // 1. 양력 공휴일
+            add(year, 1, 1, '신정', 'jan1', false);
+
+            add(year, 3, 1, '3·1절', 'national', true);
+            add(year, 7, 17, '제헌절', 'national', currentLaw);
+            add(year, 8, 15, '광복절', 'national', true);
+            add(year, 10, 3, '개천절', 'national', true);
+            add(year, 10, 9, '한글날', 'national', true);
+
+            if (currentLaw) {
+                add(year, 5, 1, '노동절', 'labor', true);
+            }
+
+            add(year, 5, 5, '어린이날', 'children', true);
+            add(year, 6, 6, '현충일', 'memorial', false);
+            add(year, 12, 25, '성탄절', 'christmas', year >= 2023);
+
+            if (year === 2026) {
+                add(2026, 6, 3, '전국동시지방선거', 'election', false, { overlapEligible: false });
+            }
+
+            // 2. 음력 공휴일
+            try {
+                const buddha = getSolarFromLunar(year, 4, 8, false);
+                if (buddha) {
+                    addDate(buddha, '부처님오신날', 'buddha', year >= 2023);
+                }
+
+                const seollal = getSolarFromLunar(year, 1, 1, false);
+                if (seollal) {
+                    const sD = new Date(seollal);
+                    const sPrev = new Date(sD); sPrev.setDate(sPrev.getDate() - 1);
+                    const sNext = new Date(sD); sNext.setDate(sNext.getDate() + 1);
+                    addDate(sPrev, '설날 연휴', 'lunar3', year >= 2014);
+                    addDate(sD, '설날', 'lunar3', year >= 2014);
+                    addDate(sNext, '설날 연휴', 'lunar3', year >= 2014);
+                }
+
+                const chuseok = getSolarFromLunar(year, 8, 15, false);
+                if (chuseok) {
+                    const cD = new Date(chuseok);
+                    const cPrev = new Date(cD); cPrev.setDate(cPrev.getDate() - 1);
+                    const cNext = new Date(cD); cNext.setDate(cNext.getDate() + 1);
+                    addDate(cPrev, '추석 연휴', 'lunar3', year >= 2014);
+                    addDate(cD, '추석', 'lunar3', year >= 2014);
+                    addDate(cNext, '추석 연휴', 'lunar3', year >= 2014);
+                }
+            } catch (e) {
+                console.error('Lunar calendar conversion error:', e);
+            }
+
+            // 3. 대체공휴일 계산
+            const finalHolidays = {};
+            const getItems = (date) => hols[formatDateToStr(date)] || [];
+
+            const isPublicHoliday = (date) => {
+                if (date.getDay() === 0) return true;
+                return getItems(date).length > 0;
+            };
+
+            const hasOtherPublicHoliday = (date, currentItem) => {
+                const items = getItems(date);
+                return items.some(item => {
+                    if (item === currentItem) return false;
+                    if (item.type === 'election') return false;
+                    if (item.isSubstitute) return false;
+                    return true;
+                });
+            };
+
+            const shouldSubstitute = (date, item) => {
+                if (!item.substituteEligible) return false;
+                const dow = date.getDay();
+
+                if (item.type === 'lunar3') {
+                    if (dow === 0) return true;
+                    if (dow !== 0 && dow !== 6 && hasOtherPublicHoliday(date, item)) return true;
+                    return false;
+                }
+
+                if (dow === 0 || dow === 6) return true;
+                if (hasOtherPublicHoliday(date, item)) return true;
+                return false;
+            };
+
+            const addSubstitute = (sourceDate, sourceName) => {
+                let candidate = new Date(sourceDate);
+                let guard = 0;
+
+                while (guard++ < 370) {
+                    candidate.setDate(candidate.getDate() + 1);
+                    if (!isPublicHoliday(candidate)) break;
+                }
+
+                if (candidate.getDay() === 6) {
+                    do {
+                        candidate.setDate(candidate.getDate() + 1);
+                    } while (isPublicHoliday(candidate) && guard++ < 370);
+                }
+
+                const nk = formatDateToStr(candidate);
+                const substituteName = `대체공휴일(${sourceName})`;
+
+                if (!hols[nk]) hols[nk] = [];
+                hols[nk].push({
+                    name: substituteName,
+                    type: 'substitute',
+                    substituteEligible: false,
+                    overlapEligible: false,
+                    isSubstitute: true
+                });
+
+                finalHolidays[nk] = finalHolidays[nk]
+                    ? `${finalHolidays[nk]}, ${substituteName}`
+                    : substituteName;
+            };
+
+            const baseDates = Object.keys(hols)
+                .sort()
+                .map(k => {
+                    const [yy, mm, dd] = k.split('-').map(Number);
+                    return new Date(yy, mm - 1, dd);
+                });
+
+            for (const date of baseDates) {
+                const key = formatDateToStr(date);
+                const dayItems = (hols[key] || []).filter(item => !item.isSubstitute);
+                if (dayItems.length === 0) continue;
+
+                const eligibleItems = dayItems.filter(item => item.substituteEligible);
+                for (const item of eligibleItems) {
+                    if (shouldSubstitute(date, item, dayItems)) {
+                        addSubstitute(date, item.name);
+                    }
+                }
+            }
+
+            Object.keys(hols).sort().forEach(k => {
+                if (!finalHolidays[k]) {
+                    const names = [...new Set(hols[k].map(item => item.name))];
+                    finalHolidays[k] = names.join(', ');
+                } else {
+                    const baseNames = hols[k]
+                        .filter(item => !item.isSubstitute)
+                        .map(item => item.name);
+                    const allNames = [...new Set([...baseNames, ...String(finalHolidays[k]).split(', ')])];
+                    finalHolidays[k] = allNames.join(', ');
+                }
+            });
+
+            holidayCache[year] = finalHolidays;
+            return finalHolidays;
+        }
+
+        function getHolidayName(y, m, d) {
+            const years = [y];
+            if (m === 1) years.push(y - 1);
+            if (m === 12) years.push(y + 1);
+
+            const k = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            for (const yr of years) {
+                if (!holidayCache[yr]) generateHolidaysForYear(yr);
+                if (holidayCache[yr][k]) return holidayCache[yr][k];
+            }
+            return null;
+        }
+
+        function parseLocalDate(str) {
+            if(!str) return new Date();
+            const dateOnly = String(str).split('T')[0].split(' ')[0];
+            const [y, m, d] = dateOnly.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function formatDateToStr(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatShortDateWithDay(dateObj) {
+            const m = dateObj.getMonth() + 1;
+            const day = dateObj.getDate();
+            const dayName = weekDayNames[dateObj.getDay()];
+            return `${m}/${day}(${dayName})`;
+        }
+
+        function getTodayStr() {
+            return formatDateToStr(new Date());
+        }
+
+        const koreanLunarCalendar = new KoreanLunarCalendar();
+
+        function getLunarInfo(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = dateObj.getMonth() + 1;
+            const d = dateObj.getDate();
+
+            if (!koreanLunarCalendar.setSolarDate(y, m, d)) return null;
+
+            const lunar = koreanLunarCalendar.getLunarCalendar();
+            return {
+                year: lunar.year,
+                month: lunar.month,
+                day: lunar.day,
+                isLeap: !!lunar.intercalation
+            };
+        }
+
+        function getSolarFromLunar(year, month, day, isLeap = false) {
+            if (!koreanLunarCalendar.setLunarDate(year, month, day, isLeap)) return null;
+            const solar = koreanLunarCalendar.getSolarCalendar();
+            return new Date(solar.year, solar.month - 1, solar.day);
+        }
+
+        function handleStartDateChange() {
+            const startInput = document.getElementById('eventStartDate');
+            const endInput = document.getElementById('eventEndDate');
+            if (!startInput.value) return;
+
+            const oldStartStr = startInput.getAttribute('data-prev-val') || startInput.value;
+            const oldEndStr = endInput.value;
+
+            if (oldStartStr && oldEndStr) {
+                const oldStart = parseLocalDate(oldStartStr);
+                const oldEnd = parseLocalDate(oldEndStr);
+                const diffDays = Math.round((oldEnd.getTime() - oldStart.getTime()) / (1000 * 60 * 60 * 24));
+
+                const newStart = parseLocalDate(startInput.value);
+                if (diffDays === 2) {
+                    const newEnd = new Date(newStart);
+                    newEnd.setDate(newEnd.getDate() + 2);
+                    endInput.value = formatDateToStr(newEnd);
+                } else {
+                    endInput.value = startInput.value;
+                }
+            } else {
+                endInput.value = startInput.value;
+            }
+
+            startInput.setAttribute('data-prev-val', startInput.value);
+            updateLunarDisplay();
+        }
+
+        function openModalUI(id) {
+            const modal = document.getElementById(id);
+            if (modal && modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                activeModalsStack.push(id);
+                if (history.state && history.state.modalId) {
+                    history.replaceState({ modalId: id }, '');
+                } else {
+                    history.pushState({ modalId: id }, '');
+                }
+            }
+        }
+
+        function closeModal(id, fromPopState = false, skipHistoryBack = false) {
+            const modal = document.getElementById(id);
+            if (modal && !modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+                activeModalsStack = activeModalsStack.filter(mId => mId !== id);
+                if (!fromPopState && !skipHistoryBack && history.state && history.state.modalId === id) {
+                    history.back();
+                }
+            }
+        }
+
+        window.addEventListener('popstate', (e) => {
+            const allModals = ['eventModal', 'yearModal', 'monthModal', 'dayViewModal', 'settingsModal', 'anniversaryModal', 'allEventsModal'];
+            let topModal = activeModalsStack.pop();
+            if (topModal) {
+                closeModal(topModal, true);
+            } else {
+                allModals.forEach(id => closeModal(id, true));
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const dayViewModal = document.getElementById('dayViewModal');
+            if (!dayViewModal || dayViewModal.classList.contains('hidden')) return;
+            if (e.target === dayViewModal) {
+                closeDayViewModal();
+            }
+        });
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchEndX = 0;
+        let touchEndY = 0;
+
+        function initSwipeEvents() {
+            const wrapper = document.getElementById('calendarWrapper');
+            if (!wrapper) return;
+
+            wrapper.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].clientX;
+                touchStartY = e.changedTouches[0].clientY;
+            }, { passive: true });
+
+            wrapper.addEventListener('touchend', (e) => {
+                touchEndX = e.changedTouches[0].clientX;
+                touchEndY = e.changedTouches[0].clientY;
+                handleSwipe();
+            }, { passive: true });
+        }
+
+        function initWheelEvents() {
+            const wrapper = document.getElementById('calendarWrapper');
+            if (!wrapper) return;
+
+            wrapper.addEventListener('wheel', (e) => {
+                if (activeModalsStack.length > 0) return;
+                e.preventDefault();
+
+                if (e.deltaY > 0) {
+                    changeMonth(1);
+                } else if (e.deltaY < 0) {
+                    changeMonth(-1);
+                }
+            }, { passive: false });
+        }
+
+        function handleSwipe() {
+            if (activeModalsStack.length > 0) return;
+
+            const diffX = touchEndX - touchStartX;
+            const diffY = touchEndY - touchStartY;
+            const minSwipeDistance = 50;
+
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > minSwipeDistance) {
+                if (diffX < 0) {
+                    changeMonth(1);
+                } else {
+                    changeMonth(-1);
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            initTheme(); 
+            renderColorPicker();
+            cleanExpiredTrash();
+            initSwipeEvents();
+            initWheelEvents();
+            await fetchEvents();
+        });
+
+        window.addEventListener('resize', () => { drawCalendar(); });
+
+        document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTypingTarget = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable);
+
+            if (e.key === 'Escape') {
+                const visibleModals = ['eventModal', 'yearModal', 'monthModal', 'dayViewModal', 'settingsModal', 'anniversaryModal', 'allEventsModal'];
+                visibleModals.forEach(id => closeModal(id));
+            } else if (e.key === 'Enter') {
+                const eventModal = document.getElementById('eventModal');
+                if (eventModal && !eventModal.classList.contains('hidden')) {
+                    if (activeTag === 'TEXTAREA') return;
+                    e.preventDefault();
+                    saveEvent();
+                }
+            } else if ((e.key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') && !isTypingTarget && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (activeModalsStack.length === 0) {
+                    e.preventDefault();
+                    applyPresetColorsWithZeroKey();
+                }
+            }
+        });
+
+        function showLoading(show) { document.getElementById('loadingOverlay').classList.toggle('hidden', !show); }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.opacity = '1';
+            setTimeout(() => { t.style.opacity = '0'; }, 2500);
+        }
+
+        async function fetchEvents() {
+            showLoading(true);
+            try {
+                const { data, error } = await supabaseClient.from('Calendar').select('*');
+                if (error) throw error;
+                events = (data || []).map(e => ({
+                    ...e,
+                    order: (e.order !== undefined && e.order !== null) ? Number(e.order) : null,
+                    completed: !!e.completed
+                }));
+                drawCalendar();
+            } catch (err) { showToast('일정을 불러오는 데 실패했습니다.'); }
+            finally { showLoading(false); }
+        }
+
+        async function saveEvent() {
+            const title = document.getElementById('eventTitle').value.trim();
+            const startDate = document.getElementById('eventStartDate').value;
+            const endDate = document.getElementById('eventEndDate').value;
+            const recurrence = document.getElementById('eventRecurrence').value;
+            let color = document.getElementById('eventColor').value;
+            const memo = document.getElementById('eventMemo').value;
+            const completed = document.getElementById('eventCompleted').checked;
+            const id = document.getElementById('eventId').value || Date.now().toString();
+
+            if (!title || !startDate || !endDate) return showToast('제목과 날짜를 모두 입력해주세요.');
+            if (parseLocalDate(startDate) > parseLocalDate(endDate)) return showToast('종료일은 시작일보다 이후여야 합니다.');
+            if (recurrence !== 'none') color = 'bg-purple-500';
+
+            const existing = events.find(e => e.id === id);
+            const eventObj = { 
+                id, title, startDate, endDate, recurrence, color, memo, completed,
+                order: existing ? existing.order : null
+            };
+            const btns = document.querySelectorAll('.btn-save-event');
+            
+            try {
+                btns.forEach(btn => { btn.disabled = true; btn.innerText = '저장중...'; });
+                const { error } = await supabaseClient.from('Calendar').upsert(eventObj);
+                if (error) throw error;
+                
+                if (document.getElementById('eventId').value) { events = events.map(e => e.id === id ? eventObj : e); showToast('일정이 수정되었습니다.'); } 
+                else { events.push(eventObj); showToast('새 일정이 추가되었습니다.'); }
+
+                closeModal('eventModal'); drawCalendar();
+            } catch (err) { showToast('저장에 실패했습니다.'); }
+            finally { btns.forEach(btn => { btn.disabled = false; btn.innerText = '저장'; }); }
+        }
+
+        /* 체크박스 클릭으로 빠르게 완결 상태 토글하는 함수 */
+        async function toggleEventCompleted(id, isCompleted) {
+            const evt = events.find(e => e.id === id);
+            if (!evt) return;
+
+            const updatedObj = { ...evt, completed: isCompleted };
+            try {
+                const { error } = await supabaseClient.from('Calendar').upsert(updatedObj);
+                if (error) throw error;
+
+                evt.completed = isCompleted;
+                drawCalendar();
+
+                // 모달이 열려있는 상태라면 목록을 다시 그리기
+                const dayViewModal = document.getElementById('dayViewModal');
+                if (dayViewModal && !dayViewModal.classList.contains('hidden') && currentDayViewDate) {
+                    openDayView(currentDayViewDate);
+                }
+
+                const allEventsModal = document.getElementById('allEventsModal');
+                if (allEventsModal && !allEventsModal.classList.contains('hidden')) {
+                    renderAllEventsList();
+                }
+
+                showToast(isCompleted ? '일정이 완료되었습니다.' : '완료가 취소되었습니다.');
+            } catch (err) {
+                showToast('완료 상태 변경에 실패했습니다.');
+            }
+        }
+
+        async function deleteEvent() {
+            const id = document.getElementById('eventId').value;
+            if (!id) return;
+
+            const targetEvent = events.find(e => e.id === id);
+            try {
+                const { error } = await supabaseClient.from('Calendar').delete().eq('id', id);
+                if (error) throw error;
+
+                if (targetEvent) {
+                    const trash = getTrashItems();
+                    trash.push({ ...targetEvent, deletedAt: Date.now() });
+                    saveTrashItems(trash);
+                }
+
+                events = events.filter(e => e.id !== id);
+                showToast('삭제되었습니다.'); 
+                closeModal('eventModal'); 
+                closeModal('dayViewModal'); 
+                drawCalendar();
+                renderSettingsTrashList();
+            } catch (err) { showToast('삭제에 실패했습니다.'); }
+        }
+
+        function getTrashItems() {
+            cleanExpiredTrash();
+            try { return JSON.parse(localStorage.getItem(TRASH_STORAGE_KEY)) || []; } 
+            catch(e) { return []; }
+        }
+        function saveTrashItems(items) { localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(items)); }
+        function cleanExpiredTrash() {
+            try {
+                const raw = localStorage.getItem(TRASH_STORAGE_KEY);
+                if (!raw) return;
+                const items = JSON.parse(raw);
+                const now = Date.now();
+                const filtered = items.filter(item => (now - item.deletedAt) < THREE_DAYS_MS);
+                localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(filtered));
+            } catch(e) {}
+        }
+
+        function drawCalendar() {
+            const y = currentDate.getFullYear();
+            const m = currentDate.getMonth();
+
+            document.getElementById('currentYearText').innerText = y;
+            document.getElementById('currentMonthText').innerText = m + 1;
+
+            const todayNow = new Date();
+            const todayBtn = document.getElementById('todayBtn');
+            if (todayBtn) {
+                if (y === todayNow.getFullYear() && m === todayNow.getMonth()) {
+                    todayBtn.classList.remove('not-current-month');
+                } else {
+                    todayBtn.classList.add('not-current-month');
+                }
+            }
+
+            const firstDay = new Date(y, m, 1).getDay();
+            const lastDate = new Date(y, m + 1, 0).getDate();
+            const prevLastDate = new Date(y, m, 0).getDate();
+            const totalCells = Math.ceil((firstDay + lastDate) / 7) * 7;
+            const weekCount = totalCells / 7;
+            
+            const isMobile = window.innerWidth <= 640;
+            const BLOCK_HEIGHT = isMobile ? 18 : 20;
+            const EVENT_HEIGHT = BLOCK_HEIGHT + 2; 
+
+            const gridContainer = document.getElementById('calendarGrid');
+            const availableGridHeight = (gridContainer && gridContainer.clientHeight > 0) ? gridContainer.clientHeight : (window.innerHeight - 100);
+            const approxRowHeight = availableGridHeight / weekCount;
+            const headerOffset = isMobile ? 26 : 30;
+            
+            let maxSlots = Math.floor((approxRowHeight - headerOffset - (isMobile ? 20 : 22)) / EVENT_HEIGHT);
+            if (maxSlots < 1) maxSlots = 1;
+
+            let calendarDates = [];
+            for (let i = 0; i < totalCells; i++) {
+                let cellY = y, cellM = m, cellD;
+                let isCurrentMonth = true;
+
+                if (i < firstDay) { cellD = prevLastDate - firstDay + i + 1; cellM = m - 1; isCurrentMonth = false; } 
+                else if (i >= firstDay + lastDate) { cellD = i - firstDay - lastDate + 1; cellM = m + 1; isCurrentMonth = false; } 
+                else { cellD = i - firstDay + 1; }
+                
+                if (cellM < 0) { cellM = 11; cellY--; } if (cellM > 11) { cellM = 0; cellY++; }
+
+                calendarDates.push({
+                    y: cellY, m: cellM, d: cellD,
+                    dateObj: new Date(cellY, cellM, cellD),
+                    dateStr: `${cellY}-${String(cellM+1).padStart(2,'0')}-${String(cellD).padStart(2,'0')}`,
+                    isCurrentMonth: isCurrentMonth,
+                    isSunday: (i % 7) === 0, isSaturday: (i % 7) === 6
+                });
+            }
+
+            let html = '';
+            for(let w = 0; w < calendarDates.length; w += 7) {
+                const week = calendarDates.slice(w, w + 7);
+                let weekEventsMap = week.map(d => getEventsForDate(d.dateObj));
+                
+                let spans = [];
+                let processedIds = new Set();
+
+                for (let day = 0; day < 7; day++) {
+                    weekEventsMap[day].forEach(evt => {
+                        let id = evt.id;
+                        let isMulti = (evt.recurrence === 'none' && evt.startDate !== evt.endDate);
+
+                        if (!isMulti) {
+                            spans.push({ evt, startDay: day, endDay: day, isStart: true, isEnd: true });
+                        } else {
+                            if (!processedIds.has(id)) {
+                                processedIds.add(id);
+                                let endDay = day;
+                                while (endDay < 6 && weekEventsMap[endDay + 1].some(e => e.id === id)) endDay++;
+                                
+                                const sTime = parseLocalDate(evt.startDate).getTime();
+                                const eTime = parseLocalDate(evt.endDate).getTime();
+                                const isStart = (week[day].dateObj.getTime() === sTime);
+                                const isEnd = (week[endDay].dateObj.getTime() === eTime);
+                                spans.push({ evt, startDay: day, endDay: endDay, isStart, isEnd });
+                            }
+                        }
+                    });
+                }
+
+                spans.sort((a, b) => {
+                    const orderA = (a.evt.order !== undefined && a.evt.order !== null) ? a.evt.order : 999999;
+                    const orderB = (b.evt.order !== undefined && b.evt.order !== null) ? b.evt.order : 999999;
+                    if (orderA !== orderB) return orderA - orderB;
+
+                    let durA = a.endDay - a.startDay; let durB = b.endDay - b.startDay;
+                    if (durB !== durA) return durB - durA; 
+                    if (a.startDay !== b.startDay) return a.startDay - b.startDay; 
+                    return a.evt.title.localeCompare(b.evt.title);
+                });
+
+                let slots = [];
+                spans.forEach(span => {
+                    let slotIndex = 0;
+                    while (true) {
+                        if (!slots[slotIndex]) slots[slotIndex] = Array(7).fill(false);
+                        let fits = true;
+                        for (let i = span.startDay; i <= span.endDay; i++) { if (slots[slotIndex][i]) { fits = false; break; } }
+                        if (fits) {
+                            for (let i = span.startDay; i <= span.endDay; i++) slots[slotIndex][i] = true;
+                            span.slot = slotIndex;
+                            break;
+                        }
+                        slotIndex++;
+                    }
+                });
+
+                let hiddenCounts = Array(7).fill(0);
+                for (let day = 0; day < 7; day++) {
+                    const totalOnDay = weekEventsMap[day].length;
+                    let visibleOnDay = 0;
+                    spans.forEach(span => {
+                        if (day >= span.startDay && day <= span.endDay && span.slot < maxSlots) {
+                            visibleOnDay++;
+                        }
+                    });
+                    
+                    let overflow = Math.max(0, totalOnDay - visibleOnDay);
+                    
+                    if (overflow === 1) {
+                        hiddenCounts[day] = 0;
+                    } else {
+                        hiddenCounts[day] = overflow;
+                    }
+                }
+
+                let eventsHtml = '';
+
+                spans.forEach(span => {
+                    let isOverflown = false;
+                    for (let d = span.startDay; d <= span.endDay; d++) {
+                        if (hiddenCounts[d] >= 2 && span.slot >= maxSlots) {
+                            isOverflown = true;
+                            break;
+                        }
+                        if (span.slot > maxSlots) {
+                            isOverflown = true;
+                            break;
+                        }
+                    }
+
+                    if (isOverflown) return;
+
+                    let leftPercent = (span.startDay * 100) / 7;
+                    let widthPercent = ((span.endDay - span.startDay + 1) * 100) / 7;
+                    let top = `${span.slot * EVENT_HEIGHT + 1}px`;
+
+                    let ml = span.isStart ? 2 : 0; let mr = span.isEnd ? 2 : 0;
+                    let classes = `${span.evt.color}`;
+                    if (span.evt.completed) classes += ' completed';
+                    if(!span.isStart) classes += ' clip-start';
+                    if(!span.isEnd) classes += ' clip-end';
+
+                    let displayTitle = span.evt.title || '';
+                    if (displayTitle.startsWith('출 ')) {
+                        displayTitle = `<span style="color: gold; font-weight: bold;">출</span>` + displayTitle.slice(1);
+                    }
+                    if (displayTitle.startsWith('제출 ')) {
+                        displayTitle = `<span style="color: gold; font-weight: bold;">제출</span>` + displayTitle.slice(2);
+                    }
+                    eventsHtml += `
+                        <div class="event-block ${classes}"
+                             style="top: ${top}; left: calc(${leftPercent}% + ${ml}px); width: calc(${widthPercent}% - ${ml + mr}px);"
+                             draggable="true" ondragstart="dragStart(event, '${span.evt.id}')"
+                             onclick="event.stopPropagation(); openEventModal('${span.evt.id}')"
+                             title="${span.evt.title}">
+                            ${displayTitle} ${span.evt.recurrence !== 'none' ? '🔄' : ''}
+                        </div>
+                    `;
+                });
+
+                for (let day = 0; day < 7; day++) {
+                    if (hiddenCounts[day] >= 2) {
+                        let leftPercent = (day * 100) / 7;
+                        let top = `${maxSlots * EVENT_HEIGHT + 1}px`;
+                        let dateStr = week[day].dateStr;
+
+                        eventsHtml += `
+                            <div class="more-block"
+                                 style="top: ${top}; left: calc(${leftPercent}% + 2px); width: calc(${100/7}% - 4px);"
+                                 onclick="event.stopPropagation(); openDayView('${dateStr}')">
+                                +${hiddenCounts[day]}
+                            </div>
+                        `;
+                    }
+                }
+
+                html += `
+                    <div class="week-row">
+                        <div class="bg-grid">
+                            ${week.map(d => `
+                                <div class="bg-cell ${!d.isCurrentMonth ? 'out-month' : ''}"
+                                     onclick="handleDateCellClick('${d.dateStr}')"
+                                     ondragover="event.preventDefault()"
+                                     ondrop="drop(event, '${d.dateStr}')">
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="date-header-grid">
+                            ${week.map(d => {
+                                let hName = getHolidayName(d.y, d.m + 1, d.d);
+                                let isToday = new Date().toDateString() === d.dateObj.toDateString();
+                                let nCls = isToday ? 'today' : (!d.isCurrentMonth ? 'muted' : (d.isSunday || hName ? 'text-sun' : (d.isSaturday ? 'text-sat' : '')));
+                                
+                                let lunarTxt = '';
+                                if (!hName && lunarDisplayMode !== 'NONE') {
+                                    const lunarInfo = getLunarInfo(d.dateObj);
+                                    if (lunarInfo && (lunarDisplayMode === 'ALL' || (lunarDisplayMode === '1_15' && (lunarInfo.day === 1 || lunarInfo.day === 15)))) {
+                                        lunarTxt = `${lunarInfo.isLeap ? '윤' : ''}${lunarInfo.month}.${lunarInfo.day}`;
+                                    }
+                                }
+                                
+                                return `
+                                    <div class="date-cell-info">
+                                        <div class="date-top-row">
+                                            <span class="date-num ${nCls}">${d.d}</span>${hName ? `<span class="date-holiday" title="${hName}">${hName}</span>` : (lunarTxt ? `<span class="date-lunar">${lunarTxt}</span>` : '')}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="event-layer">
+                            ${eventsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+            document.getElementById('calendarGrid').innerHTML = html;
+        }
+
+        /* --- Drag and Drop --- */
+        function dragStart(e, id) { e.dataTransfer.setData('text/plain', id); e.target.style.opacity = '0.5'; }
+        document.addEventListener('dragend', e => { if(e.target.classList && e.target.classList.contains('event-block')) e.target.style.opacity = '1'; });
+        
+        async function drop(e, dateStr) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain'); if (!id) return;
+            const event = events.find(ev => ev.id === id);
+            if (event) {
+                if (event.recurrence !== 'none') return showToast('반복 일정은 이동할 수 없습니다.');
+                let start = parseLocalDate(event.startDate).getTime();
+                let end = parseLocalDate(event.endDate).getTime();
+                let dur = Math.round((end - start) / 86400000);
+                
+                const newStart = parseLocalDate(dateStr);
+                const newEnd = new Date(newStart.getTime() + dur * 86400000);
+                
+                const updatedObj = { 
+                    ...event, 
+                    startDate: dateStr, 
+                    endDate: `${newEnd.getFullYear()}-${String(newEnd.getMonth()+1).padStart(2,'0')}-${String(newEnd.getDate()).padStart(2,'0')}` 
+                };
+                
+                try {
+                    showLoading(true);
+                    const { error } = await supabaseClient.from('Calendar').update(updatedObj).eq('id', id);
+                    if (error) throw error;
+                    event.startDate = updatedObj.startDate; event.endDate = updatedObj.endDate;
+                    drawCalendar();
+                } catch (err) { showToast('이동 실패'); } finally { showLoading(false); }
+            }
+        }
+
+        /* --- 전체 일정 목록 모달 제어 함수들 --- */
+        function openAllEventsModal() {
+            renderAllEventsColorPicker();
+            
+            const today = new Date();
+            const threeMonthsLater = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate());
+
+            document.getElementById('filterStartDate').value = formatDateToStr(today);
+            document.getElementById('filterEndDate').value = formatDateToStr(threeMonthsLater);
+
+            renderAllEventsList();
+            openModalUI('allEventsModal');
+        }
+
+        function renderAllEventsColorPicker() {
+            const container = document.getElementById('allEventsColorPicker');
+            container.innerHTML = allColors.map(c => {
+                const isActive = selectedFilterColors.has(c);
+                return `<div onclick="toggleFilterColor('${c}')" class="color-circle ${c} ${isActive ? 'active' : ''}" id="filter-color-${c}" title="${c}" style="${!isActive ? 'opacity: 0.35;' : ''}"></div>`;
+            }).join('');
+        }
+
+        function toggleFilterColor(color) {
+            if (selectedFilterColors.has(color)) {
+                selectedFilterColors.delete(color);
+            } else {
+                selectedFilterColors.add(color);
+            }
+            renderAllEventsColorPicker();
+            renderAllEventsList();
+        }
+
+        function getFilteredAndSortedEvents() {
+            const startStr = document.getElementById('filterStartDate').value || getTodayStr();
+            const endStr = document.getElementById('filterEndDate').value || getTodayStr();
+
+            const startDateObj = parseLocalDate(startStr);
+            const endDateObj = parseLocalDate(endStr);
+
+            let results = [];
+
+            let curr = new Date(startDateObj);
+            while (curr <= endDateObj) {
+                // 전체 일정 목록에서는 달력 표시 색상 필터와 무관하게 자체 필터를 적용
+                const dayEvents = getEventsForDate(curr, false);
+                
+                dayEvents.forEach(evt => {
+                    if (!selectedFilterColors.has(evt.color)) return;
+
+                    const isMulti = (evt.recurrence === 'none' && evt.startDate !== evt.endDate);
+                    if (isMulti) {
+                        const evtStart = parseLocalDate(evt.startDate).getTime();
+                        if (curr.getTime() !== evtStart && curr.getTime() !== startDateObj.getTime()) {
+                            return; 
+                        }
+                    }
+
+                    results.push({
+                        ...evt,
+                        computedDateObj: new Date(curr),
+                        computedDateStr: formatDateToStr(curr)
+                    });
+                });
+
+                curr.setDate(curr.getDate() + 1);
+            }
+
+            const seenKeys = new Set();
+            const uniqueResults = [];
+
+            results.forEach(item => {
+                const key = item.recurrence === 'none' ? `${item.id}_${item.startDate}` : `${item.id}_${item.computedDateStr}`;
+                if (!seenKeys.has(key)) {
+                    seenKeys.add(key);
+                    uniqueResults.push(item);
+                }
+            });
+
+            uniqueResults.sort((a, b) => a.computedDateObj.getTime() - b.computedDateObj.getTime());
+            return uniqueResults;
+        }
+
+        function renderAllEventsList() {
+            const ul = document.getElementById('allEventsList');
+            const filtered = getFilteredAndSortedEvents();
+
+            if (filtered.length === 0) {
+                ul.innerHTML = '<li style="text-align:center; padding:1.5rem; color:var(--text-muted);">조건에 맞는 일정이 없습니다.</li>';
+                return;
+            }
+
+            ul.innerHTML = filtered.map(evt => {
+                let modalTitle = evt.title || '';
+                if (modalTitle.startsWith('출 ')) {
+                    modalTitle = `<span style="color: #ff6347; font-weight: bold;">출</span>` + modalTitle.slice(1);
+                }
+                if (modalTitle.startsWith('제출 ')) {
+                    modalTitle = `<span style="color: #ff6347; font-weight: bold;">제출</span>` + modalTitle.slice(2);
+                }
+
+                let formattedDate = formatShortDateWithDay(evt.computedDateObj);
+                if (evt.recurrence === 'none' && evt.startDate !== evt.endDate) {
+                    formattedDate += ` ~ ${formatShortDateWithDay(parseLocalDate(evt.endDate))}`;
+                }
+
+                const textColorClass = `text-color-${evt.color}`;
+
+                return `
+                    <li class="day-event-item" style="justify-content: space-between; align-items: center;" onclick="closeModal('allEventsModal', false, true); openEventModal('${evt.id}')">
+                        <div style="display:flex; align-items:center; gap:0.75rem; overflow:hidden; flex:1;">
+                            <input type="checkbox" class="event-checkbox" ${evt.completed ? 'checked' : ''} onclick="event.stopPropagation(); toggleEventCompleted('${evt.id}', this.checked)">
+                            <div class="day-event-color-large ${evt.color}"></div>
+                            <div style="display:flex; align-items:center; gap:0.6rem; overflow:hidden; flex:1; white-space:nowrap;">
+                                <span class="${textColorClass}" style="font-weight:bold; font-size:0.85rem; flex-shrink:0;">${formattedDate}</span>
+                                <span class="day-event-title ${evt.completed ? 'completed' : ''}" style="font-weight:500;">${modalTitle}</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:var(--text-muted); font-size:0.75rem; flex-shrink:0; margin-left:0.5rem;"></i>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        /* --- 엑셀(CSV) 다운로드 기능 --- */
+        function downloadEventsExcel() {
+            const filtered = getFilteredAndSortedEvents();
+            if (filtered.length === 0) {
+                return showToast('다운로드할 일정 데이터가 없습니다.');
+            }
+
+            let csvContent = '\uFEFF'; 
+            csvContent += '날짜,시작일,종료일,일정제목,메모,완료여부,반복설정\n';
+
+            filtered.forEach(evt => {
+                const displayDate = evt.computedDateStr;
+                const sDate = evt.startDate || '';
+                const eDate = evt.endDate || '';
+                const title = `"${(evt.title || '').replace(/"/g, '""')}"`;
+                const memo = `"${(evt.memo || '').replace(/"/g, '""')}"`;
+                const isDone = evt.completed ? '완료' : '미완료';
+                const recurrence = `"${evt.recurrence || 'none'}"`;
+                
+                csvContent += `${displayDate},${sDate},${eDate},${title},${memo},${isDone},${recurrence}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const todayStr = getTodayStr().replace(/-/g, '');
+            a.download = `일정목록_${todayStr}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('엑셀 파일이 다운로드 되었습니다.');
+        }
+
+        /* --- Day View (상세 목록 모달) --- */
+        function editEventFromDayView(id) {
+            closeModal('dayViewModal', false, true);
+            openEventModal(id);
+        }
+
+        let draggedListIndex = null;
+        let touchDraggedEl = null;
+
+        let currentDayViewDate = null;
+
+        function addEventFromDayView() {
+            if (!currentDayViewDate) return;
+            closeModal('dayViewModal', false, true);
+            openEventModal(null, currentDayViewDate);
+        }
+
+        function handleDateCellClick(dateStr) {
+            if (window.innerWidth > 640) {
+                openEventModal(null, dateStr);
+                return;
+            }
+
+            const dayEvents = getEventsForDate(parseLocalDate(dateStr));
+            if (dayEvents.length === 0) {
+                openEventModal(null, dateStr);
+            } else {
+                openDayView(dateStr);
+            }
+        }
+
+        function openDayView(dateStr) {
+            currentDayViewDate = dateStr;
+            const [y, m, d] = dateStr.split('-');
+            document.getElementById('dayViewTitle').innerText = `${y}년 ${parseInt(m)}월 ${parseInt(d)}일 일정`;
+            
+            const targetDate = parseLocalDate(dateStr);
+            const dayEvents = getEventsForDate(targetDate);
+            const ul = document.getElementById('dayViewList');
+            
+            if (dayEvents.length === 0) {
+                ul.innerHTML = '<li style="text-align:center; padding:1rem; color:var(--text-muted);">일정이 없습니다.</li>';
+            } else {
+                ul.innerHTML = dayEvents.map((evt, idx) => {
+                    let modalTitle = evt.title || '';
+                    if (modalTitle.startsWith('출 ')) {
+                        modalTitle = `<span style="color: #ff6347; font-weight: bold;">출</span>` + modalTitle.slice(1);
+                    }
+                    if (modalTitle.startsWith('제출 ')) {
+                        modalTitle = `<span style="color: #ff6347; font-weight: bold;">제출</span>` + modalTitle.slice(2);
+                    }
+
+                    return `
+                        <li class="day-event-item" 
+                            draggable="true" 
+                            data-id="${evt.id}" 
+                            data-index="${idx}"
+                            ondragstart="handleListDragStart(event, ${idx})" 
+                            ondragover="handleListDragOver(event)" 
+                            ondragleave="handleListDragLeave(event)"
+                            ondrop="handleListDrop(event, ${idx})"
+                            ondragend="handleListDragEnd(event)"
+                            ontouchstart="handleListTouchStart(event)"
+                            ontouchmove="handleListTouchMove(event)"
+                            ontouchend="handleListTouchEnd(event)"
+                            style="justify-content: space-between; cursor: grab; user-select: none;" 
+                            onclick="editEventFromDayView('${evt.id}')">
+                            <div style="display:flex; align-items:center; gap:0.6rem; overflow:hidden; flex:1;">
+                                <i class="fa-solid fa-grip-lines" style="color:var(--text-muted); font-size:0.85rem; cursor:grab; flex-shrink:0;"></i>
+                                <input type="checkbox" class="event-checkbox" ${evt.completed ? 'checked' : ''} onclick="event.stopPropagation(); toggleEventCompleted('${evt.id}', this.checked)">
+                                <div class="day-event-color ${evt.color}"></div>
+                                <div class="day-event-title ${evt.completed ? 'completed' : ''}">${modalTitle}</div>
+                            </div>
+                            <button class="btn-icon" title="수정" style="padding:0.35rem; font-size:0.85rem; flex-shrink:0;" onclick="event.stopPropagation(); editEventFromDayView('${evt.id}')">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </li>
+                    `;
+                }).join('');
+            }
+            openModalUI('dayViewModal');
+        }
+
+        function handleListDragStart(e, index) {
+            draggedListIndex = index;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', index);
+            e.currentTarget.style.opacity = '0.5';
+        }
+
+        function handleListDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const target = e.currentTarget;
+            if (target && target.classList.contains('day-event-item')) {
+                target.style.borderColor = 'var(--primary)';
+            }
+        }
+
+        function handleListDragLeave(e) {
+            e.currentTarget.style.borderColor = 'var(--border-color)';
+        }
+
+        async function handleListDrop(e, dropIndex) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.style.borderColor = 'var(--border-color)';
+            if (draggedListIndex === null || draggedListIndex === dropIndex) return;
+
+            const ul = document.getElementById('dayViewList');
+            const items = Array.from(ul.children);
+            const draggedItem = items[draggedListIndex];
+            const targetItem = items[dropIndex];
+
+            if (draggedListIndex < dropIndex) {
+                targetItem.after(draggedItem);
+            } else {
+                targetItem.before(draggedItem);
+            }
+            await reindexListItems();
+        }
+
+        function handleListDragEnd(e) {
+            e.currentTarget.style.opacity = '1';
+            draggedListIndex = null;
+            document.querySelectorAll('#dayViewList .day-event-item').forEach(el => el.style.borderColor = 'var(--border-color)');
+        }
+
+        function handleListTouchStart(e) {
+            touchDraggedEl = e.currentTarget;
+            touchDraggedEl.style.opacity = '0.6';
+        }
+
+        function handleListTouchMove(e) {
+            if (!touchDraggedEl) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (!targetEl) return;
+
+            const item = targetEl.closest('.day-event-item');
+            const ul = document.getElementById('dayViewList');
+            if (item && item !== touchDraggedEl && item.parentNode === ul) {
+                const rect = item.getBoundingClientRect();
+                const next = (touch.clientY - rect.top) / (rect.bottom - rect.top) > 0.5;
+                ul.insertBefore(touchDraggedEl, next ? item.nextSibling : item);
+            }
+        }
+
+        async function handleListTouchEnd(e) {
+            if (touchDraggedEl) {
+                touchDraggedEl.style.opacity = '1';
+                touchDraggedEl = null;
+                await reindexListItems();
+            }
+        }
+
+        async function applyListOrder() {
+            const ul = document.getElementById('dayViewList');
+            if (!ul) return;
+            
+            const items = Array.from(ul.children);
+            const updates = [];
+
+            items.forEach((item, index) => {
+                const id = item.getAttribute('data-id');
+                const evt = events.find(e => e.id === id);
+                if (evt) {
+                    if (evt.order !== index) {
+                        evt.order = index;
+                        updates.push({
+                            id: evt.id,
+                            title: evt.title,
+                            startDate: evt.startDate,
+                            endDate: evt.endDate,
+                            recurrence: evt.recurrence,
+                            color: evt.color,
+                            memo: evt.memo,
+                            completed: evt.completed,
+                            order: index
+                        });
+                    }
+                }
+            });
+
+            if (updates.length > 0) {
+                try {
+                    const { error } = await supabaseClient.from('Calendar').upsert(updates);
+                    if (error) throw error;
+                } catch (err) {
+                    console.error('순서 저장 실패:', err);
+                    showToast('순서 저장 실패');
+                }
+            }
+        }
+
+        async function closeDayViewModal() {
+            await applyListOrder();
+            drawCalendar();
+            currentDayViewDate = null;
+            closeModal('dayViewModal');
+        }
+
+        async function reindexListItems() {
+            const ul = document.getElementById('dayViewList');
+            const items = Array.from(ul.children);
+            items.forEach((item, idx) => {
+                item.setAttribute('data-index', idx);
+                item.setAttribute('ondragstart', `handleListDragStart(event, ${idx})`);
+                item.setAttribute('ondrop', `handleListDrop(event, ${idx})`);
+            });
+            await applyListOrder();
+        }
+
+        function getEventsForDate(dateObj, applyDisplayFilter = true) {
+            const targetTime = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()).getTime();
+            const filtered = events.filter(evt => {
+                // 설정창의 달력 표시 색상 필터 적용
+                if (applyDisplayFilter && !calendarDisplayColors.has(evt.color)) return false;
+
+                const sDate = parseLocalDate(evt.startDate);
+                const eDate = parseLocalDate(evt.endDate);
+                const sTime = sDate.getTime();
+                
+                if (targetTime < sTime) return false;
+                switch(evt.recurrence) {
+                    case 'none': return targetTime >= sTime && targetTime <= eDate.getTime();
+                    case 'daily': return true;
+                    case 'weekly': return dateObj.getDay() === sDate.getDay();
+                    case 'monthly': return dateObj.getDate() === sDate.getDate();
+                    case 'yearly': return dateObj.getMonth() === sDate.getMonth() && dateObj.getDate() === sDate.getDate();
+                    case 'yearly_lunar':
+                        const oLunarInfo = getLunarInfo(sDate);
+                        const tLunarInfo = getLunarInfo(dateObj);
+                        if (!oLunarInfo || !tLunarInfo) return false;
+                        return oLunarInfo.month === tLunarInfo.month &&
+                               oLunarInfo.day === tLunarInfo.day &&
+                               oLunarInfo.isLeap === tLunarInfo.isLeap;
+                    default: return false;
+                }
+            });
+
+            return filtered.sort((a, b) => {
+                const orderA = (a.order !== undefined && a.order !== null) ? a.order : 999999;
+                const orderB = (b.order !== undefined && b.order !== null) ? b.order : 999999;
+                if (orderA !== orderB) return orderA - orderB;
+
+                const durA = Math.round((parseLocalDate(a.endDate) - parseLocalDate(a.startDate)) / 86400000) + 1;
+                const durB = Math.round((parseLocalDate(b.endDate) - parseLocalDate(b.startDate)) / 86400000) + 1;
+                if (durB !== durA) return durB - durA;
+
+                const startA = parseLocalDate(a.startDate).getTime();
+                const startB = parseLocalDate(b.startDate).getTime();
+                if (startA !== startB) return startA - startB;
+
+                return a.title.localeCompare(b.title);
+            });
+        }
+
+        function changeMonth(delta) { currentDate.setMonth(currentDate.getMonth() + delta); drawCalendar(); }
+        function goToToday() { currentDate = new Date(); drawCalendar(); }
+
+        function updateLunarDisplay() {
+            const recurrence = document.getElementById('eventRecurrence').value;
+            const displaySpan = document.getElementById('lunarDateDisplay');
+            const startDateStr = document.getElementById('eventStartDate').value;
+
+            if (recurrence === 'yearly_lunar' && startDateStr) {
+                const sDate = parseLocalDate(startDateStr);
+                const lunarInfo = getLunarInfo(sDate);
+                displaySpan.innerText = lunarInfo
+                    ? `(음력 ${lunarInfo.isLeap ? '윤' : ''}${lunarInfo.month}월 ${lunarInfo.day}일)`
+                    : '';
+            } else {
+                displaySpan.innerText = '';
+            }
+        }
+
+        function openYearModal() {
+            let html = ''; const base = new Date().getFullYear(); const currentY = currentDate.getFullYear();
+            let selectedBtnId = '';
+            
+            for (let i = base - 50; i <= base + 50; i++) {
+                let isCurr = (i === currentY);
+                let btnId = `yearBtn_${i}`;
+                if (isCurr) selectedBtnId = btnId;
+                
+                let style = isCurr ? 'background:var(--primary); color:#fff;' : 'background:var(--bg-surface);';
+                html += `<button id="${btnId}" onclick="currentDate.setFullYear(${i}); drawCalendar(); closeModal('yearModal');" style="${style} padding:0.55rem 0.25rem; font-size:0.85rem; border:1px solid var(--border-color); border-radius:4px; cursor:pointer;">${i}</button>`;
+            }
+            const container = document.getElementById('modalYearListOnly');
+            container.innerHTML = html; 
+            openModalUI('yearModal');
+
+            setTimeout(() => {
+                const targetBtn = document.getElementById(selectedBtnId);
+                if (targetBtn && container) {
+                    container.scrollTop = targetBtn.offsetTop - container.offsetTop - (container.clientHeight / 2) + (targetBtn.clientHeight / 2);
+                }
+            }, 50);
+        }
+        
+        function openMonthModal() {
+            let html = ''; const currM = currentDate.getMonth();
+            for (let i = 0; i < 12; i++) {
+                let style = i === currM ? 'background:var(--primary); color:#fff;' : 'background:var(--bg-panel);';
+                html += `<button onclick="currentDate.setMonth(${i}); drawCalendar(); closeModal('monthModal');" style="${style} padding:0.85rem 0.5rem; font-size:0.9rem; border:1px solid var(--border-color); border-radius:4px; cursor:pointer;">${i + 1}월</button>`;
+            }
+            document.getElementById('modalMonthListOnly').innerHTML = html; 
+            openModalUI('monthModal');
+        }
+
+        function openEventModal(id = null, selectedDate = null) {
+            const modalTitle = document.getElementById('eventModalTitle');
+            const startInput = document.getElementById('eventStartDate');
+            const endInput = document.getElementById('eventEndDate');
+            const completedCheckbox = document.getElementById('eventCompleted');
+            const isEdit = !!id;
+
+            if (isEdit) {
+                const evt = events.find(e => e.id === id); if(!evt) return;
+                modalTitle.innerText = '일정 수정'; modalTitle.style.color = '#2563eb';
+                document.getElementById('eventId').value = evt.id; 
+                document.getElementById('eventTitle').value = evt.title;
+                completedCheckbox.checked = !!evt.completed;
+                startInput.value = evt.startDate; 
+                endInput.value = evt.endDate;
+                document.getElementById('eventRecurrence').value = evt.recurrence; 
+                document.getElementById('eventMemo').value = evt.memo || '';
+                selectColor(evt.recurrence !== 'none' ? 'bg-purple-500' : evt.color);
+                document.getElementById('deleteEventBtn').classList.remove('hidden');
+            } else {
+                modalTitle.innerText = '일정 추가'; modalTitle.style.color = '#111827';
+                document.getElementById('eventId').value = ''; 
+                document.getElementById('eventTitle').value = '';
+                completedCheckbox.checked = false;
+                const dateStr = selectedDate || getTodayStr();
+                startInput.value = dateStr; 
+                endInput.value = dateStr;
+                document.getElementById('eventRecurrence').value = 'none'; 
+                document.getElementById('eventMemo').value = '';
+                selectColor('bg-blue-500'); document.getElementById('deleteEventBtn').classList.add('hidden');
+            }
+
+            startInput.setAttribute('data-prev-val', startInput.value);
+            updateLunarDisplay();
+            openModalUI('eventModal');
+
+            // 일정 추가 창일 때만 제목 포커스 활성화
+            if (!isEdit) {
+                setTimeout(() => {
+                    const titleInput = document.getElementById('eventTitle');
+                    if (titleInput) { titleInput.focus(); titleInput.select(); }
+                }, 50);
+            }
+        }
+
+        function renderColorPicker() {
+            document.getElementById('colorPicker').innerHTML = allColors.slice(0, 6).map(c => `<div onclick="selectColor('${c}')" class="color-circle ${c}" id="color-${c}"></div>`).join('');
+        }
+        function selectColor(color) {
+            document.getElementById('eventColor').value = color;
+            allColors.slice(0, 6).forEach(c => {
+                const el = document.getElementById(`color-${c}`);
+                if(el) { if(c === color) el.classList.add('active'); else el.classList.remove('active'); }
+            });
+        }
+
+        function renderSettingsColorPicker() {
+            const container = document.getElementById('settingsColorPicker');
+            if (!container) return;
+            container.innerHTML = allColors.map(c => {
+                const isActive = tempSettingsColors.has(c);
+                return `<div onclick="toggleSettingsColor('${c}')" class="color-circle ${c} ${isActive ? 'active' : ''}" title="${c}" style="${!isActive ? 'opacity: 0.35;' : ''}"></div>`;
+            }).join('');
+        }
+
+        function toggleSettingsColor(color) {
+            if (tempSettingsColors.has(color)) {
+                tempSettingsColors.delete(color);
+            } else {
+                tempSettingsColors.add(color);
+            }
+            renderSettingsColorPicker();
+        }
+
+        function selectAllSettingsColors() {
+            tempSettingsColors = new Set(allColors);
+            renderSettingsColorPicker();
+        }
+
+        function renderPresetColorPicker() {
+            const container = document.getElementById('presetColorPicker');
+            if (!container) return;
+            container.innerHTML = allColors.map(c => {
+                const isActive = tempPresetColors.has(c);
+                return `<div onclick="togglePresetColor('${c}')" class="color-circle ${c} ${isActive ? 'active' : ''}" title="${c}" style="${!isActive ? 'opacity: 0.35;' : ''}"></div>`;
+            }).join('');
+        }
+
+        function togglePresetColor(color) {
+            if (tempPresetColors.has(color)) {
+                tempPresetColors.delete(color);
+            } else {
+                tempPresetColors.add(color);
+            }
+            renderPresetColorPicker();
+        }
+
+        function selectAllPresetColors() {
+            tempPresetColors = new Set(allColors);
+            renderPresetColorPicker();
+        }
+
+        function openSettingsModal() {
+            document.querySelector(`input[name="lunarSetting"][value="${lunarDisplayMode}"]`).checked = true;
+            document.querySelector(`input[name="themeSetting"][value="${localStorage.getItem('theme') || 'light'}"]`).checked = true;
+            tempSettingsColors = new Set(calendarDisplayColors);
+            tempPresetColors = new Set(presetDisplayColors);
+            renderSettingsColorPicker();
+            renderPresetColorPicker();
+            renderSettingsTrashList();
+            openModalUI('settingsModal');
+        }
+        function saveSettings() {
+            lunarDisplayMode = document.querySelector('input[name="lunarSetting"]:checked').value;
+            localStorage.setItem('lunarDisplayMode', lunarDisplayMode);
+            const theme = document.querySelector('input[name="themeSetting"]:checked').value;
+            localStorage.setItem('theme', theme);
+            if(theme === 'dark') document.documentElement.classList.add('dark'); else document.documentElement.classList.remove('dark');
+            
+            calendarDisplayColors = new Set(tempSettingsColors);
+            localStorage.setItem(DISPLAY_COLORS_STORAGE_KEY, JSON.stringify([...calendarDisplayColors]));
+
+            presetDisplayColors = new Set(tempPresetColors);
+            localStorage.setItem(PRESET_COLORS_STORAGE_KEY, JSON.stringify([...presetDisplayColors]));
+
+            closeModal('settingsModal'); drawCalendar();
+        }
+        function initTheme() {
+            const theme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            if (theme === 'dark') document.documentElement.classList.add('dark');
+        }
+
+        function openAnniversaryModal() {
+            closeModal('settingsModal', false, true);
+            const list = document.getElementById('anniversaryList');
+            const rEvents = events.filter(e => e.recurrence !== 'none');
+            
+            if (rEvents.length === 0) {
+                list.innerHTML = '<li style="text-align:center; padding:1rem; color:var(--text-muted);">반복 일정이 없습니다.</li>';
+            } else {
+                const dayNames = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+                
+                const prepared = rEvents.map(e => {
+                    const sDate = parseLocalDate(e.startDate);
+                    let formattedDateLabel = '';
+                    let sortKey = 0;
+
+                    switch(e.recurrence) {
+                        case 'yearly_lunar':
+                            const lunarInfo = getLunarInfo(sDate);
+                            if (!lunarInfo) return { event: e, formattedDateLabel: e.startDate, sortKey: 999999 };
+                            formattedDateLabel = `음력 ${lunarInfo.isLeap ? '윤' : ''}${lunarInfo.month}월 ${lunarInfo.day}일`;
+                            sortKey = lunarInfo.month * 100 + lunarInfo.day + (lunarInfo.isLeap ? 0.5 : 0);
+                            break;
+                        case 'yearly':
+                            formattedDateLabel = `매년 ${sDate.getMonth() + 1}월 ${sDate.getDate()}일`;
+                            sortKey = (sDate.getMonth() + 1) * 100 + sDate.getDate();
+                            break;
+                        case 'monthly':
+                            formattedDateLabel = `매월 ${sDate.getDate()}일`;
+                            sortKey = sDate.getDate();
+                            break;
+                        case 'weekly':
+                            formattedDateLabel = `매주 (${dayNames[sDate.getDay()]})`;
+                            sortKey = sDate.getDay();
+                            break;
+                        case 'daily':
+                            formattedDateLabel = `매일`;
+                            sortKey = 0;
+                            break;
+                        default:
+                            formattedDateLabel = e.startDate;
+                            sortKey = (sDate.getMonth() + 1) * 100 + sDate.getDate();
+                    }
+                    return { event: e, formattedDateLabel, sortKey };
+                });
+
+                prepared.sort((a, b) => a.sortKey - b.sortKey);
+
+                list.innerHTML = prepared.map(item => {
+                    const e = item.event;
+                    return `
+                        <li class="day-event-item" style="justify-content:space-between; padding:0.65rem;" onclick="closeModal('anniversaryModal', false, true); openEventModal('${e.id}')">
+                            <div style="display:flex; align-items:center; gap:0.6rem; overflow:hidden;">
+                                <div class="day-event-color ${e.color}"></div>
+                                <div style="font-weight:bold; font-size:0.825rem; color:var(--primary); min-width:95px; flex-shrink:0;">${item.formattedDateLabel}</div>
+                                <div class="${e.completed ? 'completed' : ''}" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:0.825rem; font-weight:500;">${e.title}</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right" style="color:var(--text-muted); font-size:0.75rem; flex-shrink:0;"></i>
+                        </li>
+                    `;
+                }).join('');
+            }
+            openModalUI('anniversaryModal');
+        }
+
+        function renderSettingsTrashList() {
+            const list = getTrashItems();
+            const ul = document.getElementById('settingsTrashList');
+            if (!ul) return;
+            
+            if (list.length === 0) {
+                ul.innerHTML = '<li style="text-align:center; padding:0.75rem; color:var(--text-muted); font-size:0.8rem;">삭제된 일정이 없습니다.</li>';
+            } else {
+                ul.innerHTML = list.map(item => {
+                    const remainingHours = Math.max(0, Math.ceil((THREE_DAYS_MS - (Date.now() - item.deletedAt)) / (1000 * 60 * 60)));
+                    return `
+                        <li class="day-event-item" style="justify-content:space-between; padding:0.5rem 0.65rem;">
+                            <div style="display:flex; align-items:center; gap:0.5rem; overflow:hidden;">
+                                <div class="day-event-color ${item.color}"></div>
+                                <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                    <div style="font-weight:bold; font-size:0.8rem;" class="${item.completed ? 'completed' : ''}">${item.title}</div>
+                                    <div style="font-size:0.7rem; color:var(--text-muted);">${item.startDate} ~ ${item.endDate} (${remainingHours}시간 남음)</div>
+                                </div>
+                            </div>
+                            <button onclick="restoreEvent('${item.id}')" class="btn-primary" style="padding:0.25rem 0.5rem; font-size:0.75rem; flex-shrink:0;">복원</button>
+                        </li>
+                    `;
+                }).join('');
+            }
+        }
+
+        async function restoreEvent(id) {
+            const trash = getTrashItems();
+            const item = trash.find(e => e.id === id);
+            if (!item) return;
+
+            const { deletedAt, ...eventObj } = item;
+            showLoading(true);
+            try {
+                const { error } = await supabaseClient.from('Calendar').upsert(eventObj);
+                if (error) throw error;
+
+                events.push(eventObj);
+                const newTrash = trash.filter(e => e.id !== id);
+                saveTrashItems(newTrash);
+
+                showToast('일정이 복원되었습니다.');
+                renderSettingsTrashList();
+                drawCalendar();
+            } catch (err) {
+                showToast('복원에 실패했습니다.');
+            } finally {
+                showLoading(false);
+            }
+        }
+    </script>
 </body>
 </html>
