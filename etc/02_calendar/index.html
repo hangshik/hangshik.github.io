@@ -721,6 +721,22 @@
                     <label class="radio-label"><input type="radio" name="lunarSetting" value="NONE"> 표시 안함</label>
                 </div>
             </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>달력 표시 색상 필터 (현재 기기 유지)</span>
+                    <button type="button" onclick="selectAllSettingsColors()" class="btn-default" style="padding: 0.15rem 0.45rem; font-size: 0.72rem;">전체 선택</button>
+                </label>
+                <div class="color-picker" id="settingsColorPicker" style="flex-wrap: wrap; gap: 0.75rem; padding: 0.25rem 0;"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>키보드 "0" 단축키 색상 필터 프리셋 (현재 기기 유지)</span>
+                    <button type="button" onclick="selectAllPresetColors()" class="btn-default" style="padding: 0.15rem 0.45rem; font-size: 0.72rem;">전체 선택</button>
+                </label>
+                <div class="color-picker" id="presetColorPicker" style="flex-wrap: wrap; gap: 0.75rem; padding: 0.25rem 0;"></div>
+            </div>
             
             <div class="form-group">
                 <label class="form-label">기념일 및 반복 일정 관리</label>
@@ -772,11 +788,60 @@
         let activeModalsStack = [];
 
         const TRASH_STORAGE_KEY = 'deleted_events_trash';
+        const DISPLAY_COLORS_STORAGE_KEY = 'calendarDisplayColors';
+        const PRESET_COLORS_STORAGE_KEY = 'calendarPresetColors';
         const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
         
         // 2번째 빨강(bg-red-500)과 3번째 녹색(bg-green-500)의 위치를 교환
         const allColors = ['bg-blue-500', 'bg-green-500', 'bg-red-500', 'bg-yellow-500', 'bg-pink-500', 'bg-indigo-500', 'bg-purple-500'];
         let selectedFilterColors = new Set(['bg-blue-500']); 
+
+        // 달력에 표시할 색상 필터 (현재 기기 localStorage 유지)
+        function loadColorSetFromStorage(key, fallbackAll = true) {
+            try {
+                const saved = localStorage.getItem(key);
+                if (saved !== null) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        return new Set(parsed.filter(c => allColors.includes(c)));
+                    }
+                }
+            } catch (e) {}
+            return fallbackAll ? new Set(allColors) : new Set(['bg-blue-500']);
+        }
+
+        let calendarDisplayColors = loadColorSetFromStorage(DISPLAY_COLORS_STORAGE_KEY, true);
+        let tempSettingsColors = new Set(calendarDisplayColors);
+
+        let presetDisplayColors = loadColorSetFromStorage(PRESET_COLORS_STORAGE_KEY, false);
+        let tempPresetColors = new Set(presetDisplayColors);
+
+        function isSameColorSet(setA, setB) {
+            if (setA.size !== setB.size) return false;
+            for (const item of setA) {
+                if (!setB.has(item)) return false;
+            }
+            return true;
+        }
+
+        function applyPresetColorsWithZeroKey() {
+            const isAlreadyPreset = isSameColorSet(calendarDisplayColors, presetDisplayColors);
+            const isPresetAll = isSameColorSet(presetDisplayColors, new Set(allColors));
+
+            if (isAlreadyPreset && !isPresetAll) {
+                calendarDisplayColors = new Set(allColors);
+                tempSettingsColors = new Set(allColors);
+                localStorage.setItem(DISPLAY_COLORS_STORAGE_KEY, JSON.stringify([...calendarDisplayColors]));
+                drawCalendar();
+                showToast('모든 색상이 표시됩니다.');
+            } else {
+                calendarDisplayColors = new Set(presetDisplayColors);
+                tempSettingsColors = new Set(presetDisplayColors);
+                localStorage.setItem(DISPLAY_COLORS_STORAGE_KEY, JSON.stringify([...calendarDisplayColors]));
+                drawCalendar();
+                showToast('미리 설정된 색상 필터가 적용되었습니다.');
+            }
+        }
 
         const weekDayNames = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -1158,15 +1223,23 @@
         window.addEventListener('resize', () => { drawCalendar(); });
 
         document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTypingTarget = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable);
+
             if (e.key === 'Escape') {
                 const visibleModals = ['eventModal', 'yearModal', 'monthModal', 'dayViewModal', 'settingsModal', 'anniversaryModal', 'allEventsModal'];
                 visibleModals.forEach(id => closeModal(id));
             } else if (e.key === 'Enter') {
                 const eventModal = document.getElementById('eventModal');
                 if (eventModal && !eventModal.classList.contains('hidden')) {
-                    if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
+                    if (activeTag === 'TEXTAREA') return;
                     e.preventDefault();
                     saveEvent();
+                }
+            } else if ((e.key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') && !isTypingTarget && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (activeModalsStack.length === 0) {
+                    e.preventDefault();
+                    applyPresetColorsWithZeroKey();
                 }
             }
         });
@@ -1612,7 +1685,8 @@
 
             let curr = new Date(startDateObj);
             while (curr <= endDateObj) {
-                const dayEvents = getEventsForDate(curr);
+                // 전체 일정 목록에서는 달력 표시 색상 필터와 무관하게 자체 필터를 적용
+                const dayEvents = getEventsForDate(curr, false);
                 
                 dayEvents.forEach(evt => {
                     if (!selectedFilterColors.has(evt.color)) return;
@@ -1940,9 +2014,12 @@
             await applyListOrder();
         }
 
-        function getEventsForDate(dateObj) {
+        function getEventsForDate(dateObj, applyDisplayFilter = true) {
             const targetTime = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()).getTime();
             const filtered = events.filter(evt => {
+                // 설정창의 달력 표시 색상 필터 적용
+                if (applyDisplayFilter && !calendarDisplayColors.has(evt.color)) return false;
+
                 const sDate = parseLocalDate(evt.startDate);
                 const eDate = parseLocalDate(evt.endDate);
                 const sTime = sDate.getTime();
@@ -2091,9 +2168,59 @@
             });
         }
 
+        function renderSettingsColorPicker() {
+            const container = document.getElementById('settingsColorPicker');
+            if (!container) return;
+            container.innerHTML = allColors.map(c => {
+                const isActive = tempSettingsColors.has(c);
+                return `<div onclick="toggleSettingsColor('${c}')" class="color-circle ${c} ${isActive ? 'active' : ''}" title="${c}" style="${!isActive ? 'opacity: 0.35;' : ''}"></div>`;
+            }).join('');
+        }
+
+        function toggleSettingsColor(color) {
+            if (tempSettingsColors.has(color)) {
+                tempSettingsColors.delete(color);
+            } else {
+                tempSettingsColors.add(color);
+            }
+            renderSettingsColorPicker();
+        }
+
+        function selectAllSettingsColors() {
+            tempSettingsColors = new Set(allColors);
+            renderSettingsColorPicker();
+        }
+
+        function renderPresetColorPicker() {
+            const container = document.getElementById('presetColorPicker');
+            if (!container) return;
+            container.innerHTML = allColors.map(c => {
+                const isActive = tempPresetColors.has(c);
+                return `<div onclick="togglePresetColor('${c}')" class="color-circle ${c} ${isActive ? 'active' : ''}" title="${c}" style="${!isActive ? 'opacity: 0.35;' : ''}"></div>`;
+            }).join('');
+        }
+
+        function togglePresetColor(color) {
+            if (tempPresetColors.has(color)) {
+                tempPresetColors.delete(color);
+            } else {
+                tempPresetColors.add(color);
+            }
+            renderPresetColorPicker();
+        }
+
+        function selectAllPresetColors() {
+            tempPresetColors = new Set(allColors);
+            renderPresetColorPicker();
+        }
+
         function openSettingsModal() {
             document.querySelector(`input[name="lunarSetting"][value="${lunarDisplayMode}"]`).checked = true;
             document.querySelector(`input[name="themeSetting"][value="${localStorage.getItem('theme') || 'light'}"]`).checked = true;
+            tempSettingsColors = new Set(calendarDisplayColors);
+            tempPresetColors = new Set(presetDisplayColors);
+            renderSettingsColorPicker();
+            renderPresetColorPicker();
             renderSettingsTrashList();
             openModalUI('settingsModal');
         }
@@ -2103,6 +2230,13 @@
             const theme = document.querySelector('input[name="themeSetting"]:checked').value;
             localStorage.setItem('theme', theme);
             if(theme === 'dark') document.documentElement.classList.add('dark'); else document.documentElement.classList.remove('dark');
+            
+            calendarDisplayColors = new Set(tempSettingsColors);
+            localStorage.setItem(DISPLAY_COLORS_STORAGE_KEY, JSON.stringify([...calendarDisplayColors]));
+
+            presetDisplayColors = new Set(tempPresetColors);
+            localStorage.setItem(PRESET_COLORS_STORAGE_KEY, JSON.stringify([...presetDisplayColors]));
+
             closeModal('settingsModal'); drawCalendar();
         }
         function initTheme() {
